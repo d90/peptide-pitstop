@@ -3,6 +3,7 @@
 import { useState, useId } from "react";
 import { SITE_OPTIONS, suggestNextSite, zoneView, recencyRank } from "@/lib/sites";
 import { BACK_LINES, BODY_OUTLINE, FRONT_LINES, HEAD_ELLIPSE, SILHOUETTE_VIEWBOX } from "@/lib/body-silhouette";
+import { useEnabledSites } from "@/components/EnabledSitesProvider";
 
 interface BodyMapProps {
   value: string | null;
@@ -129,7 +130,8 @@ const ZONE_STROKE_WIDTH: Record<ZoneState, number> = {
 
 export function BodyMap({ value, onChange, recentSites, recencyDaysByCode, design = "current" }: BodyMapProps) {
   const pit = design === "pitstop";
-  const suggestedCode = suggestNextSite(recentSites);
+  const enabledSites = useEnabledSites();
+  const suggestedCode = suggestNextSite(recentSites, enabledSites);
   const rankMap = recencyRank(recentSites);
   const selectId = useId();
 
@@ -146,8 +148,9 @@ export function BodyMap({ value, onChange, recentSites, recencyDaysByCode, desig
     ? (SITE_OPTIONS.find((o) => o.code === value)?.label ?? value)
     : null;
 
+  // A site that is no longer enabled still shows if it is the current value (editing an old dose).
   const currentZones = SITE_OPTIONS.filter(
-    (o) => ZONE_PATHS[o.code]?.view === view
+    (o) => ZONE_PATHS[o.code]?.view === view && (enabledSites.includes(o.code) || o.code === value)
   );
 
   function handleZoneActivate(code: string) {
@@ -294,7 +297,7 @@ export function BodyMap({ value, onChange, recentSites, recencyDaysByCode, desig
         aria-label="Injection site"
       >
         <option value="">— not recorded —</option>
-        {SITE_OPTIONS.map((o) => (
+        {SITE_OPTIONS.filter((o) => enabledSites.includes(o.code) || o.code === value).map((o) => (
           <option key={o.code} value={o.code}>
             {o.label}
           </option>

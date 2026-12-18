@@ -13,6 +13,7 @@ import { viewerToday } from "@/lib/viewer-tz";
 import { PitstopHeading } from "@/components/PitstopHeading";
 import { PAGE_MAIN } from "@/lib/layout";
 import { SignedOutNotice } from "@/components/SignedOutNotice";
+import { getEnabledSites } from "@/lib/sites-config";
 
 export const dynamic = "force-dynamic";
 
@@ -107,7 +108,7 @@ export default async function LogPage() {
         select: { injectionSite: true, takenAt: true },
       });
       const raw = logs.map((l) => l.injectionSite!);
-      suggestedSiteByPeptide[o.peptideId] = suggestNextSite(raw);
+      suggestedSiteByPeptide[o.peptideId] = suggestNextSite(raw, getEnabledSites());
       recentSitesByPeptide[o.peptideId] = raw;
       recencyDaysByPeptide[o.peptideId] = recencyDaysBySite(logs, new Date());
     })

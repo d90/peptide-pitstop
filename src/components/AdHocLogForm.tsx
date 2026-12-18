@@ -25,6 +25,7 @@ import type { RebaseSuggestion } from "@/lib/schedule/rebase-suggest";
 import { assessTiming } from "@/lib/halflife";
 import { suggestNextSite } from "@/lib/sites";
 import { BodyMap } from "./BodyMap";
+import { useEnabledSites } from "@/components/EnabledSitesProvider";
 
 interface PrepOption {
   peptideId: string;
@@ -112,10 +113,11 @@ export function AdHocLogForm({
   const [doseUnit, setDoseUnit] = useState<FormDoseUnit>(() => (options[0]?.route === "nasal" ? "pumps" : "mcg"));
   const [takenAt, setTakenAt] = useState(nowLocalInput());
   const [takenAtTouched, setTakenAtTouched] = useState(false);
+  const enabledSites = useEnabledSites();
   const [site, setSite] = useState(() => {
     const firstPeptideId = options[0]?.peptideId ?? "";
     const raw = recentSitesByPeptide[firstPeptideId] ?? [];
-    return suggestNextSite(raw);
+    return suggestNextSite(raw, enabledSites);
   });
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
@@ -243,7 +245,7 @@ export function AdHocLogForm({
     if (prepForProtocol) {
       setPrepId(prepForProtocol.preparation.id);
       const raw = recentSitesByPeptide[prepForProtocol.peptideId] ?? [];
-      setSite(suggestNextSite(raw));
+      setSite(suggestNextSite(raw, enabledSites));
       // Only the device needs re-syncing here — doseValue/doseUnit are already
       // the resolver's real value (mcg/mg/ml/units, never "pumps"), set above.
       syncSyringeForRoute(prepForProtocol.route);
@@ -260,7 +262,7 @@ export function AdHocLogForm({
     const newOpt = options.find((o) => o.preparation.id === newPrepId);
     if (newOpt) {
       const raw = recentSitesByPeptide[newOpt.peptideId] ?? [];
-      setSite(suggestNextSite(raw));
+      setSite(suggestNextSite(raw, enabledSites));
       syncSyringeForRoute(newOpt.route);
       // Reset the dose amount/unit to a sane default when the current one no
       // longer makes sense for the new device category: "pumps" isn't a valid

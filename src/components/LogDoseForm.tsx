@@ -24,6 +24,7 @@ import type { TitrationAdvanceSuggestion } from "@/lib/titration/advance-suggest
 import { assessTiming } from "@/lib/halflife";
 import { suggestNextSite } from "@/lib/sites";
 import { BodyMap } from "./BodyMap";
+import { useEnabledSites } from "@/components/EnabledSitesProvider";
 
 interface SyringeDTO {
   id: string;
@@ -84,6 +85,7 @@ function toLocalInput(d: Date): string {
 
 export function LogDoseForm({ protocolId, peptideName, preparation, syringes, defaultSyringeId, defaultTakenAtISO, useLiveTakenAt = false, initialDoseValue, initialDoseUnit, hoursSinceLast, halfLifeHours, minIntervalHours, recentSites, recencyDaysByCode, blendComponents = null, route = "injection" }: Props) {
   const nasal = route === "nasal";
+  const enabledSites = useEnabledSites();
   // A nasal peptide's device must be a pump; every other route must never be
   // offered one (today.ts already resolves the DEFAULT this way — this filter
   // is the belt to that braces, so a stale/shared default can't slip through).
@@ -95,7 +97,7 @@ export function LogDoseForm({ protocolId, peptideName, preparation, syringes, de
       ? defaultSyringeId
       : availableSyringes[0]?.id ?? "",
   );
-  const [site, setSite] = useState(() => suggestNextSite(recentSites));
+  const [site, setSite] = useState(() => suggestNextSite(recentSites, enabledSites));
   const [notes, setNotes] = useState("");
   const [takenAt, setTakenAt] = useState(toLocalInput(useLiveTakenAt ? new Date() : defaultTakenAtISO ? new Date(defaultTakenAtISO) : new Date()));
   const [takenAtTouched, setTakenAtTouched] = useState(false);

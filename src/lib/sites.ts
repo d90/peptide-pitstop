@@ -37,10 +37,11 @@ export const SITE_CODES: string[] = SITE_OPTIONS.map((o) => o.code);
  * @param recentSites  Most-recent-first array of site codes from recent DoseLogs.
  *                     Unknown / free-text values are silently ignored.
  */
-export function suggestNextSite(recentSites: string[]): string {
+export function suggestNextSite(recentSites: string[], enabled: string[] = SITE_CODES): string {
   // Build a map: code → last-used index in recentSites (lower = more recent).
   // Codes not present in recentSites are treated as never used (Infinity).
-  const lastUsed = new Map<string, number>(SITE_CODES.map((c) => [c, Infinity]));
+  // Only enabled sites are candidates (see parseEnabledSites).
+  const lastUsed = new Map<string, number>(enabled.map((c) => [c, Infinity]));
 
   for (let i = 0; i < recentSites.length; i++) {
     const code = recentSites[i];
@@ -52,10 +53,10 @@ export function suggestNextSite(recentSites: string[]): string {
 
   // Pick the site with the highest lastUsed index (least recently used).
   // Ties broken by SITE_CODES order (stable sort preserves insertion order).
-  let bestCode = SITE_CODES[0];
-  let bestIndex = lastUsed.get(SITE_CODES[0])!;
+  let bestCode = enabled[0];
+  let bestIndex = lastUsed.get(enabled[0])!;
 
-  for (const code of SITE_CODES) {
+  for (const code of enabled) {
     const idx = lastUsed.get(code)!;
     if (idx > bestIndex) {
       bestIndex = idx;
@@ -132,4 +133,15 @@ export function lastSiteLine(site: string | null | undefined, days: number): str
   const label = siteLabel(site);
   if (label == null) return null;
   return `${label} · ${days === 0 ? "today" : `${days}d ago`}`;
+}
+
+/**
+ * INJECTION_SITES env (comma-separated codes) → enabled site codes, in
+ * SITE_OPTIONS order. Unknown codes are ignored; empty/unset/all-unknown means
+ * every site (so a typo can never leave the picker empty).
+ */
+export function parseEnabledSites(raw: string | null | undefined): string[] {
+  const wanted = new Set((raw ?? "").split(",").map((s) => s.trim()).filter(Boolean));
+  const list = SITE_CODES.filter((c) => wanted.has(c));
+  return list.length > 0 ? list : SITE_CODES;
 }

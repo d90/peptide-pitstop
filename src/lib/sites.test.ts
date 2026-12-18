@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { SITE_OPTIONS, SITE_CODES, suggestNextSite, zoneView, recencyRank, siteLabel, wholeDaysSince, lastSiteLine, recencyDaysBySite } from "./sites";
+import { SITE_OPTIONS, SITE_CODES, suggestNextSite, zoneView, recencyRank, siteLabel, wholeDaysSince, lastSiteLine, recencyDaysBySite, parseEnabledSites } from "./sites";
 
 describe("SITE_OPTIONS", () => {
   it("has exactly 12 entries", () => {
@@ -165,5 +165,27 @@ describe("recencyDaysBySite", () => {
   });
   it("returns {} for no logs", () => {
     expect(recencyDaysBySite([], now)).toEqual({});
+  });
+});
+
+describe("parseEnabledSites / suggestNextSite with enabled sites", () => {
+  it("defaults to every site for unset, empty or all-unknown values", () => {
+    expect(parseEnabledSites(undefined)).toEqual(SITE_CODES);
+    expect(parseEnabledSites("")).toEqual(SITE_CODES);
+    expect(parseEnabledSites("nope, also_nope")).toEqual(SITE_CODES);
+  });
+  it("keeps known codes in SITE_OPTIONS order and ignores unknown/whitespace", () => {
+    expect(parseEnabledSites(" thigh_R,abdomen_L,bogus ")).toEqual(["abdomen_L", "thigh_R"]);
+  });
+  it("suggests only among enabled sites (LRU)", () => {
+    const enabled = ["abdomen_L", "abdomen_R", "thigh_L"];
+    expect(suggestNextSite([], enabled)).toBe("abdomen_L");
+    expect(suggestNextSite(["abdomen_L", "thigh_L", "abdomen_R"], enabled)).toBe("abdomen_R");
+    // a disabled site in history never wins
+    expect(suggestNextSite(["glute_L"], ["glute_L", "abdomen_R"])).toBe("abdomen_R");
+    expect(enabled).toContain(suggestNextSite(["thigh_R", "glute_R"], enabled));
+  });
+  it("no enabled arg behaves as before", () => {
+    expect(suggestNextSite([])).toBe(SITE_CODES[0]);
   });
 });

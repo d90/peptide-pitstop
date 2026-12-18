@@ -14,6 +14,8 @@ import { getCurrentUser } from "@/lib/auth/owner";
 import { getTodayDoseStatus, type TodayDoseStatus } from "@/lib/today";
 import { WeightUnitProvider } from "@/components/WeightUnitProvider";
 import { getWeightUnit } from "@/lib/weight-unit";
+import { EnabledSitesProvider } from "@/components/EnabledSitesProvider";
+import { getEnabledSites } from "@/lib/sites-config";
 
 // Peptide Pitstop typefaces — self-hosted by next/font (downloaded at build,
 // served from this origin), so there is NO runtime call to Google Fonts and no
@@ -161,7 +163,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             laptops (≤1728) and mobile are unaffected by the arbitrary bp. */}
         <div className="flex min-w-0 flex-1 flex-col min-[1900px]:max-w-[1800px]">
           <MobileHeader envLabel={ENV_LABEL} doseStatus={doseStatus} />
-          <div className="flex-1"><WeightUnitProvider unit={getWeightUnit()}>{children}</WeightUnitProvider></div>
+          <div className="flex-1"><WeightUnitProvider unit={getWeightUnit()}><EnabledSitesProvider sites={getEnabledSites()}>{children}</EnabledSitesProvider></WeightUnitProvider></div>
           <BottomNav />
         </div>
       </body>
