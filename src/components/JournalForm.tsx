@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { createJournalEntry } from "@/app/actions/journal";
 import { SAVE_FAILED_MESSAGE } from "@/lib/save-failure";
 import { type SideEffectEntry } from "@/lib/side-effects";
+import { useWeightUnit } from "@/components/WeightUnitProvider";
 
 /** Split a free-text side-effects field into structured entries (no severity). */
 function parseFreeTextSideEffects(text: string): SideEffectEntry[] {
@@ -65,7 +66,7 @@ function Segmented({
 export function JournalForm() {
   const [date, setDate] = useState("");
   const [weight, setWeight] = useState("");
-  const [weightUnit, setWeightUnit] = useState("kg");
+  const [weightUnit, setWeightUnit] = useState<string>(useWeightUnit());
   const [mood, setMood] = useState("");
   const [energy, setEnergy] = useState("");
   const [sleep, setSleep] = useState("");

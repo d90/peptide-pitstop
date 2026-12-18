@@ -18,6 +18,8 @@ import { useRouter } from "next/navigation";
 import { Save } from "lucide-react";
 import { createMetabolicTest, findScanNear, type CreateMetabolicTestInput } from "@/app/actions/bodycomp";
 import { PrepChecklist, RMR_PREP_ITEMS, type PrepValue } from "@/components/PrepChecklist";
+import { kgStrToUnitStr, unitStrToKgStr } from "@/lib/units";
+import { useWeightUnit } from "@/components/WeightUnitProvider";
 
 export interface LinkedScan {
   id: string;
@@ -49,6 +51,7 @@ function deviceTz(): string {
 
 export function MetabolicTestForm({ linkedScan }: { linkedScan: LinkedScan | null }) {
   const router = useRouter();
+  const wu = useWeightUnit();
   const inputCls = "rounded-control border border-line/15 bg-bg px-3 py-2 text-sm";
   const numCls = `mt-1 w-full tabular-nums ${inputCls}`;
 
@@ -62,7 +65,7 @@ export function MetabolicTestForm({ linkedScan }: { linkedScan: LinkedScan | nul
   const [f, setF] = useState<Record<string, string>>({
     deviceLabel: "", facility: "",
     measuredRmrKcal: "", kcalPerLitreO2: VO2_ONLY_KCAL_PER_L, vo2MlMin: "", vco2MlMin: "", rq: "", durationMin: "", steadyStateCvPct: "",
-    ageYears: linkedScan?.ageYears ?? "", heightCm: linkedScan?.heightCm ?? "", weightKg: linkedScan?.clinicWeightKg ?? "",
+    ageYears: linkedScan?.ageYears ?? "", heightCm: linkedScan?.heightCm ?? "", weightKg: kgStrToUnitStr(linkedScan?.clinicWeightKg ?? "", wu),
     reportedPredictedKcal: "", reportedPredictionEquation: "", reportedActivityFactor: "", reportedActivityLabel: "",
     roomTempC: "", notes: "",
   });
@@ -98,7 +101,7 @@ export function MetabolicTestForm({ linkedScan }: { linkedScan: LinkedScan | nul
       if (changed) {
         // A different scan is now nearest: inherit its subject block. Every field stays editable.
         setSex(found.sex);
-        setF((cur) => ({ ...cur, ageYears: found.ageYears, heightCm: found.heightCm, weightKg: found.clinicWeightKg }));
+        setF((cur) => ({ ...cur, ageYears: found.ageYears, heightCm: found.heightCm, weightKg: kgStrToUnitStr(found.clinicWeightKg, wu) }));
       }
     }, LOOKUP_DEBOUNCE_MS);
   }
@@ -126,7 +129,7 @@ export function MetabolicTestForm({ linkedScan }: { linkedScan: LinkedScan | nul
       measuredRmrKcal: f.measuredRmrKcal.trim(),
       kcalPerLitreO2: opt(f.kcalPerLitreO2), vo2MlMin: opt(f.vo2MlMin), vco2MlMin: opt(f.vco2MlMin), rq: opt(f.rq),
       durationMin: opt(f.durationMin), steadyStateCvPct: opt(f.steadyStateCvPct),
-      sex, ageYears: f.ageYears.trim(), heightCm: f.heightCm.trim(), weightKg: f.weightKg.trim(),
+      sex, ageYears: f.ageYears.trim(), heightCm: f.heightCm.trim(), weightKg: unitStrToKgStr(f.weightKg.trim(), wu),
       reportedPredictedKcal: opt(f.reportedPredictedKcal), reportedPredictionEquation: opt(f.reportedPredictionEquation),
       reportedActivityFactor: opt(f.reportedActivityFactor), reportedActivityLabel: opt(f.reportedActivityLabel),
       prep: {
@@ -230,7 +233,7 @@ export function MetabolicTestForm({ linkedScan }: { linkedScan: LinkedScan | nul
             </label>
             {field("ageYears", "Age (years)", { required: true })}
             {field("heightCm", "Height (cm)", { required: true })}
-            {field("weightKg", "Weight (kg)", { required: true })}
+            {field("weightKg", `Weight (${wu})`, { required: true })}
           </div>
         ),
       )}

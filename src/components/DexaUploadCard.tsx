@@ -18,6 +18,8 @@ import type { CreateScanInput } from "@/app/actions/bodycomp";
 import { parsedToScanInitial } from "@/lib/dexa-prefill";
 import { BODY_COPY } from "@/lib/bodycomp-copy";
 import { BodyCompScanForm, type ScanPrefill } from "@/components/BodyCompScanForm";
+import { formatWeightKg, kgToUnit } from "@/lib/units";
+import { useWeightUnit } from "@/components/WeightUnitProvider";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const PILL = "inline-block whitespace-nowrap rounded-control px-1.5 py-0.5 text-[10px] font-medium";
@@ -39,6 +41,7 @@ export interface DexaUploadCardProps {
 }
 
 export function DexaUploadCard({ onPrefill, onManual, onDiscard }: DexaUploadCardProps) {
+  const wu = useWeightUnit();
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -178,7 +181,7 @@ export function DexaUploadCard({ onPrefill, onManual, onDiscard }: DexaUploadCar
             <div><dt className="text-[11px] uppercase tracking-wide text-muted">Scan date</dt><dd className="text-ink">{scan.header.scanDate ?? scan.header.scanDateRaw ?? "not printed"}</dd></div>
             <div><dt className="text-[11px] uppercase tracking-wide text-muted">Scanner</dt><dd className="text-ink">{scan.header.deviceModel ?? "—"} · {maskSerial(scan.header.deviceSerial)}</dd></div>
             <div><dt className="text-[11px] uppercase tracking-wide text-muted">Software</dt><dd className="text-ink">{scan.header.softwareVersion ?? "—"}</dd></div>
-            <div><dt className="text-[11px] uppercase tracking-wide text-muted">Subject</dt><dd className="text-ink">{scan.header.sex} · {scan.header.ageYears} y · {scan.header.heightCm} cm{scan.header.clinicWeightKg != null ? ` · ${scan.header.clinicWeightKg} kg` : ""}</dd></div>
+            <div><dt className="text-[11px] uppercase tracking-wide text-muted">Subject</dt><dd className="text-ink">{scan.header.sex} · {scan.header.ageYears} y · {scan.header.heightCm} cm{scan.header.clinicWeightKg != null ? ` · ${formatWeightKg(scan.header.clinicWeightKg, wu, 1)}` : ""}</dd></div>
           </dl>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-1 tabular-nums sm:grid-cols-5">
             <div><dt className="text-[11px] uppercase tracking-wide text-muted">Fat</dt><dd className="text-ink">{scan.totals.totalFatG} g</dd></div>

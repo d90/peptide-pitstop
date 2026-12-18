@@ -7,6 +7,8 @@ import { indices, type DeltaFlag } from "@/lib/body-comp-core";
 import { ffmScanFor, type BodyInterval, type MetabolicTestValues, type ScanWithDerived } from "@/lib/bodycomp-data";
 import { BODY_COPY } from "@/lib/bodycomp-copy";
 import { CARD, comparabilityPill, flagPill, fmtDate, num, signed } from "./format";
+import { formatWeightKg, kgToUnit } from "@/lib/units";
+import { getWeightUnit } from "@/lib/weight-unit";
 
 interface Row {
   label: string;
@@ -31,6 +33,8 @@ interface Props {
 
 export function DeltaTable({ interval, tests, scans }: Props) {
   const { from, to, deltas, rates, comparability } = interval;
+  const wu = getWeightUnit();
+  const w = (kg: number | null) => (kg == null ? null : kgToUnit(kg, wu));
   // ADAPTER: `BodyInterval.from/to` are typed as ScanValues; the indices are
   // recomputed here from the pure core (identical to ScanWithDerived.indices).
   const fi = indices(from), ti = indices(to);
@@ -42,10 +46,10 @@ export function DeltaTable({ interval, tests, scans }: Props) {
   };
 
   const rows: Row[] = [
-    { label: "Fat mass", unit: "kg", digits: 2, prev: from.totalFatG / 1000, next: to.totalFatG / 1000, flag: deltas.fat, rate: rates.fat },
-    { label: "Lean mass", unit: "kg", digits: 2, prev: from.totalLeanG / 1000, next: to.totalLeanG / 1000, flag: deltas.lean, rate: rates.lean },
+    { label: "Fat mass", unit: wu, digits: 2, prev: w(from.totalFatG / 1000), next: w(to.totalFatG / 1000), flag: deltas.fat, rate: w(rates.fat) },
+    { label: "Lean mass", unit: wu, digits: 2, prev: w(from.totalLeanG / 1000), next: w(to.totalLeanG / 1000), flag: deltas.lean, rate: w(rates.lean) },
     { label: "Body fat", unit: "%", digits: 1, prev: from.pctFat, next: to.pctFat, flag: deltas.pctFat, rate: rates.pctFat },
-    { label: "ALM", unit: "kg", digits: 2, prev: fi.almKg, next: ti.almKg, flag: deltas.alm, rate: null },
+    { label: "ALM", unit: wu, digits: 2, prev: w(fi.almKg), next: w(ti.almKg), flag: deltas.alm, rate: null },
     { label: "VAT", unit: "g", digits: 0, prev: from.vatMassG, next: to.vatMassG, flag: deltas.vat, rate: null },
     { label: "Total BMD", unit: "g/cm²", digits: 3, prev: from.totalBmdGcm2, next: to.totalBmdGcm2, flag: deltas.bmd, rate: null },
     { label: "RMR", unit: "kcal/d", digits: 0, prev: prevTest?.measuredRmrKcal ?? null, next: lastTest?.measuredRmrKcal ?? null, flag: deltas.rmr, rate: null },

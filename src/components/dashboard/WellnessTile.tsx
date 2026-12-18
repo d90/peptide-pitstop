@@ -14,6 +14,8 @@ import type { WearableSnapshot } from "@/lib/wearable-series";
 import { activityDisplay, fmtActivityDuration } from "@/lib/garmin-activity";
 import { GaugeRing } from "../GaugeRing";
 import { asOfLabel } from "@/lib/wellness-label";
+import { kgToUnit, unitToKg, type WeightUnit } from "@/lib/units";
+import { getWeightUnit } from "@/lib/weight-unit";
 
 const SPARK_W = 120;
 const SPARK_H = 32;
@@ -212,8 +214,14 @@ export function WellnessTile({
   }
 
   const weights = trend.points.map((p) => p.weight).filter((w): w is number => w != null);
-  const delta = trend.weightDelta;
-  const deltaStr = delta == null ? null : `${delta > 0 ? "+" : ""}${delta}${trend.weightUnit ? ` ${trend.weightUnit}` : ""}`;
+  // Journal weights are stored as (value, unit); show them in the display unit.
+  const wu = getWeightUnit();
+  const su = trend.weightUnit?.toLowerCase();
+  const known = su === "kg" || su === "lb";
+  const shownUnit = known ? wu : trend.weightUnit;
+  const conv = (v: number) => (known ? kgToUnit(unitToKg(v, su as WeightUnit), wu) : v);
+  const delta = trend.weightDelta == null ? null : Math.round(conv(trend.weightDelta) * 100) / 100;
+  const deltaStr = delta == null ? null : `${delta > 0 ? "+" : ""}${delta}${shownUnit ? ` ${shownUnit}` : ""}`;
   const deltaTone = delta == null || delta === 0 ? "text-muted" : "text-ink";
 
   return (
@@ -229,8 +237,8 @@ export function WellnessTile({
 
       {trend.latestWeight != null ? (
         <p className="font-mono text-2xl font-semibold tabular-nums text-ink">
-          {trend.latestWeight}
-          {trend.weightUnit && <span className="ml-1 text-xs font-normal text-muted">{trend.weightUnit}</span>}
+          {known ? Math.round(conv(trend.latestWeight) * 10) / 10 : trend.latestWeight}
+          {shownUnit && <span className="ml-1 text-xs font-normal text-muted">{shownUnit}</span>}
         </p>
       ) : (
         <p className="text-sm text-muted">No weight logged</p>

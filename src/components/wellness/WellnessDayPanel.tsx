@@ -10,8 +10,9 @@
 import { useState } from "react";
 import type { ManualDay } from "@/lib/wellness-log";
 import { WellnessDayForm } from "./WellnessDayForm";
+import { StoredWeight } from "@/components/WeightUnitProvider";
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
       <dt className="text-xs text-muted">{label}</dt>
@@ -100,7 +101,7 @@ export function WellnessDayPanel({
       </div>
       {hasDisplayable ? (
         <dl className="mt-2 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-          {showWeight && <Stat label="Weight" value={`${existing!.weight} ${existing!.weightUnit ?? ""}`.trim()} />}
+          {showWeight && <Stat label="Weight" value={<StoredWeight value={existing!.weight!} unit={existing!.weightUnit} />} />}
           {existing!.mood != null && <Stat label="Mood" value={`${existing!.mood}/5`} />}
           {existing!.energy != null && <Stat label="Energy" value={`${existing!.energy}/5`} />}
           {showSleep && <Stat label="Sleep" value={`${existing!.sleep} h`} />}

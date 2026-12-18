@@ -14,8 +14,9 @@ import { WellnessDayPanel } from "@/components/wellness/WellnessDayPanel";
 import { EightSleepBlock } from "@/components/wellness/WellnessLog";
 import { DeleteLogButton } from "@/components/DeleteLogButton";
 import { siteLabel } from "@/lib/sites";
+import { Weight } from "@/components/WeightUnitProvider";
 
-function WellnessStat({ label, value }: { label: string; value: string }) {
+function WellnessStat({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
       <dt className="text-xs text-muted">{label}</dt>
@@ -66,7 +67,7 @@ function WellnessSection({ metric }: { metric: DayMetric }) {
         {sleep && <WellnessStat label="Sleep" value={sleep} />}
         {metric.caloriesActive != null && <WellnessStat label="Active cal" value={`${metric.caloriesActive}`} />}
         {metric.intensityMinutes != null && <WellnessStat label="Intensity" value={`${metric.intensityMinutes} min`} />}
-        {metric.weightKg != null && <WellnessStat label="Weight" value={`${metric.weightKg} kg`} />}
+        {metric.weightKg != null && <WellnessStat label="Weight" value={<Weight kg={metric.weightKg} />} />}
         {metric.restingHr != null && <WellnessStat label="Resting HR" value={`${metric.restingHr} bpm`} />}
         {metric.hrvMs != null && <WellnessStat label="HRV" value={`${metric.hrvMs} ms`} />}
         {metric.bodyBattery != null && <WellnessStat label="Body Battery" value={`${metric.bodyBattery}`} />}

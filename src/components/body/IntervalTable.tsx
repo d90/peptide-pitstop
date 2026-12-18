@@ -8,13 +8,17 @@ import type { DeltaFlag } from "@/lib/body-comp-core";
 import type { BodyInterval } from "@/lib/bodycomp-data";
 import { BODY_COPY } from "@/lib/bodycomp-copy";
 import { CARD, comparabilityPill, flagPill, fmtDateShort, num, signed } from "./format";
+import { formatWeightKg, kgToUnit } from "@/lib/units";
+import { getWeightUnit } from "@/lib/weight-unit";
 
 function DeltaCell({ d, unit, digits }: { d: DeltaFlag | null; unit: string; digits: number }) {
   if (!d) return <span className="text-muted">—</span>;
+  const wu = getWeightUnit();
+  const isMass = unit === "kg";
   const pill = flagPill(d);
   return (
     <span className="flex flex-col items-end gap-0.5">
-      <span>{signed(d.delta, digits)} {unit}</span>
+      <span>{signed(isMass ? kgToUnit(d.delta, wu) : d.delta, digits)} {isMass ? wu : unit}</span>
       <span className={pill.cls} title={pill.title}>{pill.label}</span>
     </span>
   );

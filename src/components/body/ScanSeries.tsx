@@ -16,6 +16,9 @@ import {
 import type { BodyDashboardData, LifeEventValues, MetabolicTestValues, ScanWithDerived } from "@/lib/bodycomp-data";
 import { BODY_COPY } from "@/lib/bodycomp-copy";
 import { CARD, fmtDateShort, precisionLabel } from "./format";
+import { formatWeightKg, kgToUnit } from "@/lib/units";
+import { getWeightUnit } from "@/lib/weight-unit";
+import type { WeightUnit } from "@/lib/units";
 
 const DAY = 86_400_000;
 const FORWARD_DAYS = 112;
@@ -97,7 +100,7 @@ function buildPanels({ scans, tests, precision, bia, showBia }: Props): Panel[] 
       ...pick("Weight", "weight", "kg", 1, (s) => ({ v: s.clinicWeightKg, band: null })),
       bg: weightBg,
       bgSharesAxis: true,
-      bgLabel: weightBg.length ? "Garmin scale, cleaned (7-day median, > 3 kg outliers excluded)" : null,
+      bgLabel: weightBg.length ? `Garmin scale, cleaned (7-day median, > ${formatWeightKg(3, getWeightUnit(), 0)} outliers excluded)` : null,
       excludedCount: bia?.weight.excluded.length ?? 0,
     },
     {
@@ -106,6 +109,17 @@ function buildPanels({ scans, tests, precision, bia, showBia }: Props): Panel[] 
     },
   ];
   return panels.filter((pl) => pl.points.length > 0 || pl.bg.length > 0);
+}
+
+/** Display-only: kg panels (values, LSC bands, scale background) → the display unit. */
+function toWeightUnit(panels: Panel[], unit: WeightUnit): Panel[] {
+  if (unit === "kg") return panels;
+  const f = (v: number) => kgToUnit(v, unit);
+  return panels.map((pl) => pl.unit !== "kg" ? pl : {
+    ...pl, unit,
+    points: pl.points.map((pt) => ({ ...pt, v: f(pt.v), band: pt.band && { technical: f(pt.band.technical), practical: pt.band.practical == null ? null : f(pt.band.practical) } })),
+    bg: pl.bg.map((b) => ({ ...b, v: f(b.v) })),
+  });
 }
 
 function PanelSvg({ panel, tMin, tMax, n, forwardLabel, shades }: { panel: Panel; tMin: number; tMax: number; n: number; forwardLabel: boolean; shades: Shade[] }) {
@@ -194,7 +208,7 @@ function PanelSvg({ panel, tMin, tMax, n, forwardLabel, shades }: { panel: Panel
 }
 
 export function ScanSeries(props: Props) {
-  const panels = buildPanels(props);
+  const panels = toWeightUnit(buildPanels(props), getWeightUnit());
   const n = props.scans.length;
   if (panels.length === 0) return null;
   const ts = panels.flatMap((pl) => [...pl.points.map((x) => x.t), ...pl.bg.map((x) => x.t)]);

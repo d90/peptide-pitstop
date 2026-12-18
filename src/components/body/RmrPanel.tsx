@@ -9,6 +9,8 @@ import type { BodyDashboardData, MetabolicTestValues } from "@/lib/bodycomp-data
 import { BODY_COPY } from "@/lib/bodycomp-copy";
 import { CARD, PILL, fmtDate, methodLabel, num, tri } from "./format";
 import { DeleteMetabolicTestButton } from "./DeleteMetabolicTestButton";
+import { formatWeightKg } from "@/lib/units";
+import { getWeightUnit } from "@/lib/weight-unit";
 
 export function RmrPanel({ rmr, tests = [], ffmScanDate }: { rmr: BodyDashboardData["rmr"]; /** Every stored test, oldest → newest. */ tests?: MetabolicTestValues[]; ffmScanDate: Date | null }) {
   return (
@@ -132,7 +134,7 @@ function RmrBody({ rmr, ffmScanDate }: { rmr: NonNullable<BodyDashboardData["rmr
           <dd className="tabular-nums">{num(rmr.perKg.perKgLean, 1)} kcal/kg</dd>
         </div>
         <div>
-          <dt className="text-[11px] uppercase tracking-wide text-muted">per kg body mass (test-day weight {t.weightKg.toFixed(1)} kg)</dt>
+          <dt className="text-[11px] uppercase tracking-wide text-muted">per kg body mass (test-day weight {formatWeightKg(t.weightKg, getWeightUnit())})</dt>
           <dd className="tabular-nums">{num(rmr.perKg.perKgBodyMass, 1)} kcal/kg</dd>
         </div>
       </dl>

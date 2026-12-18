@@ -9,6 +9,8 @@ import type { ScanWithDerived } from "@/lib/bodycomp-data";
 import { BODY_COPY } from "@/lib/bodycomp-copy";
 import { CARD, PILL, fmtDate, maskSerial, num, signed, tri } from "./format";
 import { DeleteScanButton } from "./DeleteScanButton";
+import { formatWeightKg, kgToUnit } from "@/lib/units";
+import { getWeightUnit } from "@/lib/weight-unit";
 
 const REGION_ORDER: Region[] = ["l_arm", "r_arm", "trunk", "l_leg", "r_leg", "head", "android", "gynoid"];
 const REGION_LABEL: Record<Region, string> = {
@@ -25,6 +27,7 @@ function Stat({ k, v }: { k: string; v: string }) {
 }
 
 export function ScanDetail({ scan, open = false }: { scan: ScanWithDerived; open?: boolean }) {
+  const wu = getWeightUnit();
   const regions = [...scan.regions].sort((a, b) => REGION_ORDER.indexOf(a.region) - REGION_ORDER.indexOf(b.region));
   const ix = scan.indices;
   const failing = scan.checks.filter((c) => !c.pass);
@@ -38,19 +41,19 @@ export function ScanDetail({ scan, open = false }: { scan: ScanWithDerived; open
           <span className="ml-2 whitespace-nowrap text-xs text-muted">{maskSerial(scan.deviceSerial)}{scan.softwareVersion ? ` · ${scan.softwareVersion}` : ""}</span>
         </span>
         <span className="text-xs tabular-nums text-muted">
-          fat {(scan.totalFatG / 1000).toFixed(2)} kg · lean {(scan.totalLeanG / 1000).toFixed(2)} kg · {scan.pctFat.toFixed(1)} %
+          fat {formatWeightKg(scan.totalFatG / 1000, wu, 2)} · lean {formatWeightKg(scan.totalLeanG / 1000, wu, 2)} · {scan.pctFat.toFixed(1)} %
           {failing.length > 0 && <span className={`ml-2 ${PILL} bg-warn/10 text-warn`}>{failing.length} checksum{failing.length === 1 ? "" : "s"} off</span>}
         </span>
       </summary>
 
       <div className="mt-4 space-y-4">
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
-          <Stat k="Total mass" v={`${(scan.totalMassG / 1000).toFixed(2)} kg`} />
-          <Stat k="Fat" v={`${(scan.totalFatG / 1000).toFixed(2)} kg`} />
-          <Stat k="Lean" v={`${(scan.totalLeanG / 1000).toFixed(2)} kg`} />
-          <Stat k="BMC" v={`${(scan.totalBmcG / 1000).toFixed(3)} kg`} />
+          <Stat k="Total mass" v={formatWeightKg(scan.totalMassG / 1000, wu, 2)} />
+          <Stat k="Fat" v={formatWeightKg(scan.totalFatG / 1000, wu, 2)} />
+          <Stat k="Lean" v={formatWeightKg(scan.totalLeanG / 1000, wu, 2)} />
+          <Stat k="BMC" v={formatWeightKg(scan.totalBmcG / 1000, wu, 3)} />
           <Stat k="Body fat" v={`${scan.pctFat.toFixed(1)} %`} />
-          <Stat k="Clinic weight" v={scan.clinicWeightKg == null ? "—" : `${scan.clinicWeightKg.toFixed(1)} kg`} />
+          <Stat k="Clinic weight" v={formatWeightKg(scan.clinicWeightKg, wu)} />
           <Stat k="Height" v={`${scan.heightCm.toFixed(1)} cm`} />
           <Stat k="Age · sex" v={`${scan.ageYears} · ${scan.sex}`} />
         </dl>

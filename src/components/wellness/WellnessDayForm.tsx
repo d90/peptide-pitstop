@@ -17,6 +17,7 @@ import { createJournalEntry, updateJournalEntry } from "@/app/actions/journal";
 import { SAVE_FAILED_MESSAGE } from "@/lib/save-failure";
 import type { ManualDay } from "@/lib/wellness-log";
 import { DEFAULT_SYMPTOMS, type Severity, type SideEffectEntry } from "@/lib/side-effects";
+import { useWeightUnit } from "@/components/WeightUnitProvider";
 
 const RATINGS = [1, 2, 3, 4, 5];
 const SEVERITIES: readonly Severity[] = ["mild", "moderate", "severe"];
@@ -189,8 +190,9 @@ export function WellnessDayForm({
   onCancel?: () => void;
 }) {
   const router = useRouter();
+  const defaultUnit = useWeightUnit();
   const [weight, setWeight] = useState(existing?.weight != null ? String(existing.weight) : "");
-  const [weightUnit, setWeightUnit] = useState(existing?.weightUnit ?? "kg");
+  const [weightUnit, setWeightUnit] = useState(existing?.weightUnit ?? defaultUnit);
   const [mood, setMood] = useState(existing?.mood != null ? String(existing.mood) : "");
   const [energy, setEnergy] = useState(existing?.energy != null ? String(existing.energy) : "");
   const [sleep, setSleep] = useState(existing?.sleep != null ? String(existing.sleep) : "");

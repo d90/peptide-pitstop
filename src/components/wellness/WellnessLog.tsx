@@ -10,6 +10,7 @@ import { activityDisplay, fmtActivityDistance, fmtActivityDuration, fmtSleepDura
 import type { WellnessLogDay, ManualDay, WellnessLogGarmin } from "@/lib/wellness-log";
 import { DeleteJournalButton } from "@/components/DeleteJournalButton";
 import type { EightSleepDay } from "@/lib/eight-sleep-series";
+import { StoredWeight, Weight } from "@/components/WeightUnitProvider";
 
 export type { EightSleepDay };
 
@@ -38,7 +39,7 @@ function Tag({ label, tone }: { label: string; tone: "manual" | "garmin" | "eigh
   );
 }
 
-function Metric({ label, value }: { label: string; value: string }) {
+function Metric({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
       <dt className="text-xs text-muted">{label}</dt>
@@ -55,7 +56,7 @@ function ManualBlock({ m }: { m: ManualDay }) {
         {m.id && <DeleteJournalButton id={m.id} label={`${fmtDayKey(m.date)} entry`} />}
       </div>
       <dl className="mt-2 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-        {m.weight != null && <Metric label="Weight" value={`${m.weight} ${m.weightUnit ?? ""}`.trim()} />}
+        {m.weight != null && <Metric label="Weight" value={<StoredWeight value={m.weight} unit={m.weightUnit} />} />}
         {m.mood != null && <Metric label="Mood" value={`${m.mood}/5`} />}
         {m.energy != null && <Metric label="Energy" value={`${m.energy}/5`} />}
         {m.sleep != null && <Metric label="Sleep" value={`${m.sleep} h`} />}
@@ -109,7 +110,7 @@ export function GarminBlock({ g }: { g: WellnessLogGarmin }) {
       <Tag label="Garmin" tone="garmin" />
       <dl className="mt-2 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
         {sleep && <Metric label="Sleep" value={sleep} />}
-        {g.weightKg != null && <Metric label="Weight" value={`${g.weightKg.toFixed(1)} kg`} />}
+        {g.weightKg != null && <Metric label="Weight" value={<Weight kg={g.weightKg} />} />}
         {g.steps != null && <Metric label="Steps" value={g.steps.toLocaleString()} />}
         {g.caloriesActive != null && <Metric label="Active cal" value={`${g.caloriesActive}`} />}
         {g.intensityMinutes != null && <Metric label="Intensity" value={`${g.intensityMinutes} min`} />}

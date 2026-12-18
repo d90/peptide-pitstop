@@ -6,6 +6,8 @@ import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth/owner";
 import { encryptField } from "@/lib/crypto/fieldEncryption";
 import { serializeSideEffects, type SideEffectEntry } from "@/lib/side-effects";
+import { unitStrToKgStr } from "@/lib/units";
+import { getWeightUnit } from "@/lib/weight-unit";
 
 export interface JournalInput {
   /** "yyyy-MM-dd" or full ISO; defaults to now. */
@@ -114,6 +116,11 @@ function parseJournalInput(input: JournalInput): ParsedJournal | { error: string
     const u = (input.weightUnit ?? "kg").toLowerCase();
     if (u !== "kg" && u !== "lb") return { error: "Weight unit must be kg or lb." };
     weightUnit = u;
+    // WEIGHT_UNIT=lb: the user types lb, storage stays kg (keeps the series one unit).
+    if (u === "lb" && getWeightUnit() === "lb") {
+      weight = unitStrToKgStr(weight, "lb");
+      weightUnit = "kg";
+    }
   }
 
   const mood = parseRating(input.mood);

@@ -18,6 +18,8 @@ import { fatHueT, type BodyFigureModel, type FigureCell } from "@/lib/body-figur
 import { BODY_COPY } from "@/lib/bodycomp-copy";
 import { BodyFigure, type FigureMode } from "./BodyFigure";
 import { CARD, PILL, SECTION_TITLE, fmtDate, num, signed, tierPill } from "./format";
+import { formatWeightKg, kgToUnit } from "@/lib/units";
+import { useWeightUnit } from "@/components/WeightUnitProvider";
 
 const TISSUES = [
   { key: "fat", label: "fat", cls: "bg-tissueFat" },
@@ -85,6 +87,7 @@ function ShareBar({ c }: { c: FigureCell }) {
 
 interface RowProps { c: FigureCell; mode: FigureMode; active: Region | null; onActivate: (r: Region | null, pin?: boolean) => void }
 function Row({ c, mode, active, onActivate }: RowProps) {
+  const wu = useWeightUnit();
   const isActive = active === c.region;
   const onKey = (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onActivate(c.region, true); } };
   const shared = {
@@ -100,7 +103,7 @@ function Row({ c, mode, active, onActivate }: RowProps) {
         <td className="whitespace-nowrap py-1 pr-2 text-ink"><ShareBar c={c} />{c.label}</td>
         <td className="py-1 pr-2 text-right">{d ? signed(d.fatPts, 1) : "—"}</td>
         <td className="py-1 pr-2 text-right">{d ? signed(d.leanPts, 1) : "—"}</td>
-        <td className="hidden py-1 pr-2 text-right sm:table-cell">{d ? signed(d.fatKg, 2) : "—"}</td>
+        <td className="hidden py-1 pr-2 text-right sm:table-cell">{d ? signed(kgToUnit(d.fatKg, wu), 2) : "—"}</td>
         <td className="py-1 pr-2 text-right">{c.pctFat.toFixed(1)}</td>
         <td className="py-1 text-right">{pill ? <span className={pill.cls}>{pill.label}{d?.demoted ? ` (${BODY_COPY.flagDemoted})` : ""}</span> : <span className={`${PILL} bg-line/[0.08] text-muted`}>{BODY_COPY.figureNoPrevRegion}</span>}</td>
       </tr>
@@ -112,14 +115,15 @@ function Row({ c, mode, active, onActivate }: RowProps) {
       <td className="py-1 pr-2 text-right">{c.pctFat.toFixed(1)}</td>
       <td className="py-1 pr-2 text-right">{c.pctLean.toFixed(1)}</td>
       <td className="py-1 pr-2 text-right">{num(c.pctBone, 1)}</td>
-      <td className="hidden py-1 pr-2 text-right sm:table-cell">{c.fatKg.toFixed(2)}</td>
-      <td className="hidden py-1 pr-2 text-right sm:table-cell">{c.leanKg.toFixed(2)}</td>
+      <td className="hidden py-1 pr-2 text-right sm:table-cell">{kgToUnit(c.fatKg, wu).toFixed(2)}</td>
+      <td className="hidden py-1 pr-2 text-right sm:table-cell">{kgToUnit(c.leanKg, wu).toFixed(2)}</td>
       <td className="hidden py-1 text-right sm:table-cell">{num(c.bmdGcm2, 3)}</td>
     </tr>
   );
 }
 
 function RegionTable({ cells, mode, active, onActivate }: { cells: FigureCell[]; mode: FigureMode; active: Region | null; onActivate: RowProps["onActivate"] }) {
+  const wu = useWeightUnit();
   const th = (text: string, extra = "") => <th className={`whitespace-nowrap py-1 pr-2 text-right font-medium ${extra}`}>{text}</th>;
   return (
     <div className="overflow-x-auto">
@@ -128,8 +132,8 @@ function RegionTable({ cells, mode, active, onActivate }: { cells: FigureCell[];
           <tr className="text-left text-[11px] uppercase tracking-wide text-muted">
             <th className="whitespace-nowrap py-1 pr-2 font-medium">Region</th>
             {mode === "change"
-              ? <>{th("Δ fat pts")}{th("Δ lean pts")}{th("Δ fat kg", "hidden sm:table-cell")}{th("Fat % now")}<th className="py-1 font-medium" aria-label="Change tier" /></>
-              : <>{th("Fat %")}{th("Lean %")}{th("Bone %")}{th("Fat kg", "hidden sm:table-cell")}{th("Lean kg", "hidden sm:table-cell")}<th className="hidden whitespace-nowrap py-1 text-right font-medium sm:table-cell">BMD g/cm²</th></>}
+              ? <>{th("Δ fat pts")}{th("Δ lean pts")}{th(`Δ fat ${wu}`, "hidden sm:table-cell")}{th("Fat % now")}<th className="py-1 font-medium" aria-label="Change tier" /></>
+              : <>{th("Fat %")}{th("Lean %")}{th("Bone %")}{th(`Fat ${wu}`, "hidden sm:table-cell")}{th(`Lean ${wu}`, "hidden sm:table-cell")}<th className="hidden whitespace-nowrap py-1 text-right font-medium sm:table-cell">BMD g/cm²</th></>}
           </tr>
         </thead>
         <tbody className="divide-y divide-line/10 tabular-nums">
@@ -147,14 +151,15 @@ function RegionTable({ cells, mode, active, onActivate }: { cells: FigureCell[];
  * hint occupying the space when idle.
  */
 function Summary({ model, activeCell, mode }: { model: BodyFigureModel; activeCell: FigureCell | null; mode: FigureMode }) {
+  const wu = useWeightUnit();
   const stats = (() => {
     if (!activeCell) {
       const w = model.wholeBody;
       return [
-        { k: "Weight", v: `${(w.clinicWeightKg ?? w.massKg).toFixed(2)} kg` },
-        { k: "Body fat", v: `${w.pctFat.toFixed(1)} % · ${w.fatKg.toFixed(2)} kg` },
-        { k: "Lean", v: `${w.leanKg.toFixed(2)} kg` },
-        { k: "Bone mineral", v: `${w.bmcKg.toFixed(3)} kg` },
+        { k: "Weight", v: formatWeightKg(w.clinicWeightKg ?? w.massKg, wu, 2) },
+        { k: "Body fat", v: `${w.pctFat.toFixed(1)} % · ${formatWeightKg(w.fatKg, wu, 2)}` },
+        { k: "Lean", v: formatWeightKg(w.leanKg, wu, 2) },
+        { k: "Bone mineral", v: formatWeightKg(w.bmcKg, wu, 3) },
         { k: "FFMI", v: `${w.ffmi.toFixed(2)} kg/m²` },
         { k: "ALMI", v: w.almi == null ? "—" : `${w.almi.toFixed(2)} kg/m²` },
         { k: "Android / gynoid % fat", v: num(model.ratios.androidGynoidPctFat, 2) },
@@ -169,13 +174,13 @@ function Summary({ model, activeCell, mode }: { model: BodyFigureModel; activeCe
       return [
         { k: "Δ fat", v: d ? `${signed(d.fatPts, 1)} pts` : "—" },
         { k: "Δ lean", v: d ? `${signed(d.leanPts, 1)} pts` : "—" },
-        { k: "Δ fat mass", v: d ? `${signed(d.fatKg, 2)} kg` : "—" },
+        { k: "Δ fat mass", v: d ? `${signed(kgToUnit(d.fatKg, wu), 2)} ${wu}` : "—" },
         { k: "Reading", v: d ? `${tierPill(d.tier).label}${d.demoted ? ` (${BODY_COPY.flagDemoted})` : ""}` : BODY_COPY.figureNoPrevRegion },
       ];
     }
     return [
-      { k: "Fat", v: `${c.pctFat.toFixed(1)} % · ${c.fatKg.toFixed(2)} kg` },
-      { k: "Lean", v: `${c.pctLean.toFixed(1)} % · ${c.leanKg.toFixed(2)} kg` },
+      { k: "Fat", v: `${c.pctFat.toFixed(1)} % · ${formatWeightKg(c.fatKg, wu, 2)}` },
+      { k: "Lean", v: `${c.pctLean.toFixed(1)} % · ${formatWeightKg(c.leanKg, wu, 2)}` },
       { k: "Bone", v: c.pctBone == null ? "—" : `${c.pctBone.toFixed(1)} %` },
       { k: "BMD", v: c.bmdGcm2 == null ? "—" : `${num(c.bmdGcm2, 3)} g/cm²` },
     ];

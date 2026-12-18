@@ -1,3 +1,4 @@
+"use client";
 /**
  * Body composition chart — weight (kg) trend over the window, auto-scaled with
  * headroom so day-to-day variation is visible, with an area fill (PlasmaChart
@@ -10,6 +11,8 @@
 import type { WeightPoint } from "@/lib/wearable-series";
 import { extent, formatDayKeyShort, buildLinePath, type XY } from "@/lib/wearable-chart";
 import { ChartCard, ChartEmpty, Legend, SourceDots, sourceLegendItems } from "./chart-ui";
+import { kgToUnit } from "@/lib/units";
+import { useWeightUnit } from "@/components/WeightUnitProvider";
 
 const WIDTH = 600;
 const HEIGHT = 170;
@@ -18,7 +21,10 @@ const PAD = { top: 14, right: 14, bottom: 28, left: 34 };
 /** Scales report grams; show weight to 0.1 kg everywhere on this card. */
 const kg = (v: number) => v.toFixed(1);
 
-export function BodyCompositionChart({ weight, detailHref }: { weight: WeightPoint[]; detailHref?: string }) {
+export function BodyCompositionChart({ weight: weightKg, detailHref }: { weight: WeightPoint[]; detailHref?: string }) {
+  const wu = useWeightUnit();
+  // Display-only conversion; the series stays kg upstream.
+  const weight = weightKg.map((w) => ({ ...w, weightKg: kgToUnit(w.weightKg, wu) }));
   if (weight.length === 0) {
     return <ChartCard title="Body composition"><ChartEmpty /></ChartCard>;
   }
@@ -26,7 +32,7 @@ export function BodyCompositionChart({ weight, detailHref }: { weight: WeightPoi
   const latest = weight[weight.length - 1].weightKg;
   const first = weight[0].weightKg;
   const delta = weight.length >= 2 ? Math.round((latest - first) * 10) / 10 : null;
-  const deltaStr = delta == null ? null : `${delta > 0 ? "+" : ""}${delta.toFixed(1)} kg`;
+  const deltaStr = delta == null ? null : `${delta > 0 ? "+" : ""}${delta.toFixed(1)} ${wu}`;
 
   if (weight.length === 1) {
     // One weigh-in in the window: show it with its date, and keep the link to the
@@ -35,7 +41,7 @@ export function BodyCompositionChart({ weight, detailHref }: { weight: WeightPoi
       <ChartCard title="Body composition" sub="weight" href={detailHref}>
         <p className="font-mono text-2xl font-semibold tabular-nums text-ink">
           {kg(latest)}
-          <span className="ml-1 text-xs font-normal text-muted">kg</span>
+          <span className="ml-1 text-xs font-normal text-muted">{wu}</span>
         </p>
         <p className="mt-1 text-xs text-muted">
           One weigh-in this week ({formatDayKeyShort(weight[0].date)}).
@@ -68,7 +74,7 @@ export function BodyCompositionChart({ weight, detailHref }: { weight: WeightPoi
     <ChartCard
       title="Body composition"
       href={detailHref}
-      sub={`${kg(latest)} kg${deltaStr ? ` · ${deltaStr}` : ""}`}
+      sub={`${kg(latest)} ${wu}${deltaStr ? ` · ${deltaStr}` : ""}`}
     >
       <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} aria-label="Weight trend" className="w-full" style={{ height: "auto" }}>
         <defs>

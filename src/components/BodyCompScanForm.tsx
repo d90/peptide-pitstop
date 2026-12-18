@@ -16,6 +16,8 @@ import { SAVE_FAILED_MESSAGE } from "@/lib/save-failure";
 import { LIMB_REGIONS, type ChecksumResult, type Region } from "@/lib/body-comp-core";
 import { PrepChecklist, SCAN_PREP_ITEMS, type PrepValue } from "@/components/PrepChecklist";
 import { BODY_COPY } from "@/lib/bodycomp-copy";
+import { kgStrToUnitStr, unitStrToKgStr } from "@/lib/units";
+import { useWeightUnit } from "@/components/WeightUnitProvider";
 
 export interface ScanPrefill {
   sex: "male" | "female";
@@ -104,6 +106,7 @@ export interface BodyCompScanFormProps {
 
 export function BodyCompScanForm({ prefill, initial, documentId }: BodyCompScanFormProps) {
   const router = useRouter();
+  const wu = useWeightUnit();
   const inputCls = "rounded-control border border-line/15 bg-bg px-3 py-2 text-sm";
   const numCls = `mt-1 w-full tabular-nums ${inputCls}`;
   const fromPdf = initial != null;
@@ -117,7 +120,7 @@ export function BodyCompScanForm({ prefill, initial, documentId }: BodyCompScanF
   const [f, setF] = useState<Record<string, string>>(() => ({
     deviceMake: init("deviceMake"), deviceModel: init("deviceModel"), deviceSerial: init("deviceSerial"), softwareVersion: init("softwareVersion"),
     scanMode: init("scanMode"), facility: init("facility"), referencePopulation: init("referencePopulation"),
-    ageYears: init("ageYears", prefill?.ageYears ?? ""), heightCm: init("heightCm", prefill?.heightCm ?? ""), clinicWeightKg: init("clinicWeightKg", prefill?.clinicWeightKg ?? ""),
+    ageYears: init("ageYears", prefill?.ageYears ?? ""), heightCm: init("heightCm", prefill?.heightCm ?? ""), clinicWeightKg: kgStrToUnitStr(init("clinicWeightKg", prefill?.clinicWeightKg ?? ""), wu),
     totalFatG: init("totalFatG"), totalLeanG: init("totalLeanG"), totalBmcG: init("totalBmcG"), totalMassG: init("totalMassG"), pctFat: init("pctFat"),
     pctFatYn: init("pctFatYn"), pctFatAm: init("pctFatAm"),
     vatMassG: init("vatMassG"), vatVolumeCm3: init("vatVolumeCm3"), vatAreaCm2: init("vatAreaCm2"),
@@ -176,7 +179,7 @@ export function BodyCompScanForm({ prefill, initial, documentId }: BodyCompScanF
       tz: deviceTz(),
       deviceMake: opt(f.deviceMake), deviceModel: opt(f.deviceModel), deviceSerial: opt(f.deviceSerial), softwareVersion: opt(f.softwareVersion),
       scanMode: opt(f.scanMode), facility: opt(f.facility), referencePopulation: opt(f.referencePopulation),
-      sex, ageYears: f.ageYears.trim(), heightCm: f.heightCm.trim(), clinicWeightKg: opt(f.clinicWeightKg),
+      sex, ageYears: f.ageYears.trim(), heightCm: f.heightCm.trim(), clinicWeightKg: opt(unitStrToKgStr(f.clinicWeightKg, wu)),
       totalFatG: f.totalFatG.trim(), totalLeanG: f.totalLeanG.trim(), totalBmcG: f.totalBmcG.trim(), totalMassG: f.totalMassG.trim(), pctFat: f.pctFat.trim(),
       pctFatYn: opt(f.pctFatYn), pctFatAm: opt(f.pctFatAm),
       vatMassG: opt(f.vatMassG), vatVolumeCm3: opt(f.vatVolumeCm3), vatAreaCm2: opt(f.vatAreaCm2),
@@ -317,7 +320,7 @@ export function BodyCompScanForm({ prefill, initial, documentId }: BodyCompScanF
           </label>
           {field("ageYears", "Age (years)", { required: true })}
           {field("heightCm", "Height (cm)", { required: true })}
-          {field("clinicWeightKg", "Clinic weight (kg)")}
+          {field("clinicWeightKg", `Clinic weight (${wu})`)}
         </div>
       ), true)}
 
