@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth/owner";
 import { serializeSymptomList } from "@/lib/side-effects";
+import { SITE_CODES } from "@/lib/sites";
+import { readUiSettings, writeUiSettings } from "@/lib/ui-settings";
 
 function optInt(v?: string | null): number | null {
   const s = (v ?? "").toString().trim();
@@ -100,5 +102,21 @@ export async function updateWellnessSettings(input: { hydrationTargetMl?: string
   }
   revalidatePath("/settings");
   revalidatePath("/journal");
+  return { ok: true as const };
+}
+
+/** Settings → Injection sites: which sites the picker/body map offers. At least one must stay on. */
+export async function updateEnabledSites(codes: string[]) {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false as const, error: "Not signed in." };
+  const chosen = SITE_CODES.filter((c) => Array.isArray(codes) && codes.includes(c));
+  if (chosen.length === 0) return { ok: false as const, error: "Keep at least one site enabled." };
+  try {
+    writeUiSettings({ ...readUiSettings(), enabledSites: chosen });
+  } catch (e) {
+    console.error("updateEnabledSites failed", e);
+    return { ok: false as const, error: "Could not save (is the data volume writable?)." };
+  }
+  revalidatePath("/", "layout");
   return { ok: true as const };
 }
