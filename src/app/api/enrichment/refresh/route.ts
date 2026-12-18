@@ -20,10 +20,9 @@ function tokenValid(token: string | undefined, secret: string): boolean {
  *
  * Re-scrapes peptidedosages.com and upserts PeptideReference rows (the DB
  * override the read helper prefers over the committed seed). Protected by a
- * bearer token equal to ENRICHMENT_REFRESH_TOKEN. If that is unset it falls back
- * to AUTH_SECRET (the JWT signing key) for backward compatibility with the live
- * trigger — set ENRICHMENT_REFRESH_TOKEN to stop reusing the JWT secret. Fails
- * closed (500) only when BOTH are unset. This route is on the middleware
+ * bearer token equal to ENRICHMENT_REFRESH_TOKEN. If that is unset the endpoint
+ * is disabled (503) — it never falls back to AUTH_SECRET (the JWT signing key).
+ * This route is on the middleware
  * BEARER_API bypass list so the session gate lets it reach this self-auth check.
  *
  * Designed for a WEEKLY trigger (HA automation / supervisor cron).
@@ -34,24 +33,15 @@ function tokenValid(token: string | undefined, secret: string): boolean {
  *
  * Usage:
  *   curl -X POST http://localhost:3010/api/enrichment/refresh \
- *     -H "Authorization: Bearer <ENRICHMENT_REFRESH_TOKEN-or-AUTH_SECRET>"
+ *     -H "Authorization: Bearer <ENRICHMENT_REFRESH_TOKEN>"
  */
 export async function POST(req: NextRequest) {
   // ── Auth ─────────────────────────────────────────────────────────────────
   const authHeader = req.headers.get("authorization") ?? "";
   const [scheme, token] = authHeader.split(" ");
-  // Prefer the dedicated refresh token; fall back to AUTH_SECRET so the existing
-  // live trigger keeps working until ENRICHMENT_REFRESH_TOKEN is provisioned.
-  const secret = process.env.ENRICHMENT_REFRESH_TOKEN ?? process.env.AUTH_SECRET;
-  if (!process.env.ENRICHMENT_REFRESH_TOKEN && secret) {
-    console.warn(
-      "[enrichment/refresh] ENRICHMENT_REFRESH_TOKEN not set — falling back to AUTH_SECRET; set ENRICHMENT_REFRESH_TOKEN to harden",
-    );
-  }
-
+  const secret = process.env.ENRICHMENT_REFRESH_TOKEN;
   if (!secret) {
-    console.error("[enrichment/refresh] neither ENRICHMENT_REFRESH_TOKEN nor AUTH_SECRET is set");
-    return NextResponse.json({ ok: false, error: "Server misconfiguration" }, { status: 500 });
+    return NextResponse.json({ ok: false, error: "Disabled: ENRICHMENT_REFRESH_TOKEN is not set" }, { status: 503 });
   }
 
   if (scheme !== "Bearer" || !tokenValid(token, secret)) {
