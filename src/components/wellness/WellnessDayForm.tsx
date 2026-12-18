@@ -18,6 +18,7 @@ import { SAVE_FAILED_MESSAGE } from "@/lib/save-failure";
 import type { ManualDay } from "@/lib/wellness-log";
 import { DEFAULT_SYMPTOMS, type Severity, type SideEffectEntry } from "@/lib/side-effects";
 import { useWeightUnit } from "@/components/WeightUnitProvider";
+import { kgStrToUnitStr } from "@/lib/units";
 
 const RATINGS = [1, 2, 3, 4, 5];
 const SEVERITIES: readonly Severity[] = ["mild", "moderate", "severe"];
@@ -191,8 +192,12 @@ export function WellnessDayForm({
 }) {
   const router = useRouter();
   const defaultUnit = useWeightUnit();
-  const [weight, setWeight] = useState(existing?.weight != null ? String(existing.weight) : "");
-  const [weightUnit, setWeightUnit] = useState(existing?.weightUnit ?? defaultUnit);
+  // WEIGHT_UNIT=lb: entries are stored as kg; show them in the display unit when editing.
+  const showAsDisplay = existing?.weight != null && existing.weightUnit === "kg" && defaultUnit === "lb";
+  const [weight, setWeight] = useState(
+    existing?.weight != null ? (showAsDisplay ? kgStrToUnitStr(String(existing.weight), defaultUnit, 1) : String(existing.weight)) : "",
+  );
+  const [weightUnit, setWeightUnit] = useState(showAsDisplay ? defaultUnit : (existing?.weightUnit ?? defaultUnit));
   const [mood, setMood] = useState(existing?.mood != null ? String(existing.mood) : "");
   const [energy, setEnergy] = useState(existing?.energy != null ? String(existing.energy) : "");
   const [sleep, setSleep] = useState(existing?.sleep != null ? String(existing.sleep) : "");
