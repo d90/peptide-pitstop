@@ -16,6 +16,7 @@ RUN npm ci || npm install
 
 FROM node:22-alpine AS builder
 WORKDIR /app
+ENV CHECKPOINT_DISABLE=1 NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npx prisma generate && npm run build
@@ -31,6 +32,8 @@ ENV NODE_ENV=production
 # before your offset clears. tzdata (installed below) fixes it; Node already honours
 # TZ via bundled ICU.
 ENV TZ=UTC
+# No phone-home: Prisma CLI check-ins (checkpoint.prisma.io) and Next.js telemetry.
+ENV CHECKPOINT_DISABLE=1 NEXT_TELEMETRY_DISABLED=1
 RUN addgroup -g 1001 nodejs && adduser -u 1001 -G nodejs -S nextjs
 # Next.js standalone output
 COPY --from=builder /app/public ./public
@@ -49,8 +52,8 @@ RUN apk add --no-cache openssl tzdata sqlite
 RUN chown -R nextjs:nodejs node_modules/.prisma node_modules/@prisma node_modules/prisma
 
 # --- bundled binaries: cloudflared (tunnel) + litestream (backup), both static ---
-COPY --from=cloudflare/cloudflared:latest /usr/local/bin/cloudflared /usr/local/bin/cloudflared
-COPY --from=litestream/litestream:latest /usr/local/bin/litestream /usr/local/bin/litestream
+COPY --from=cloudflare/cloudflared:2026.12.2 /usr/local/bin/cloudflared /usr/local/bin/cloudflared
+COPY --from=litestream/litestream:0.5.21 /usr/local/bin/litestream /usr/local/bin/litestream
 
 # --- bundled python: garmin wellness sidecar (garminconnect/curl_cffi on musl) ---
 RUN apk add --no-cache python3 py3-pip
