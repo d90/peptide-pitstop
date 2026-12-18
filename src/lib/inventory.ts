@@ -17,8 +17,9 @@ import Decimal from "decimal.js";
 import { prisma } from "@/lib/db";
 import { canonicaliseDose, computeDraw, dosesPerVial } from "@/lib/dosing/engine";
 import { dosesPerWeek } from "@/lib/schedule/frequency";
-import { startOfDay } from "@/lib/schedule/schedule";
+import { startOfDay, addDays } from "@/lib/schedule/schedule";
 import { resolveTitration } from "@/lib/titration/resolve";
+import type { ResolvedSlot } from "@/lib/titration/types";
 import { buildResolveInput } from "@/lib/titration/from-protocol";
 import { perInjectionDose } from "@/lib/titration/dose-basis";
 import { budStatus, resolveBudDays, beyondUseDateFrom, type BudState } from "@/lib/bud";
@@ -77,6 +78,11 @@ export interface VialView {
 
 function toDateInput(d: Date | null | undefined): string | null {
   return d ? new Date(d).toISOString().slice(0, 10) : null;
+}
+
+/** First slot that is still to be drawn (not already taken or skipped). Slots are date-ordered. */
+export function pickNextOpenSlot(slots: readonly ResolvedSlot[]): ResolvedSlot | null {
+  return slots.find((s) => s.status !== "taken" && s.status !== "skipped") ?? null;
 }
 
 /**
@@ -203,6 +209,22 @@ export async function getInventory(userId: string, now = new Date()): Promise<Vi
     return per;
   }
 
+  // The recon preview is about the NEXT shot to draw, not today's: once today's
+  // dose is logged, a vial prepared ahead of time is for the next open slot,
+  // which can already be in the next titration step.
+  function nextOpenDose(proto: (typeof protocols)[number]): { value: string; unit: DoseUnit } | null {
+    const resolved = resolveTitration(
+      buildResolveInput({
+        protocol: proto,
+        deliveredLogs: logsByProtocol.get(proto.id) ?? [],
+        range: { start: now, end: addDays(now, 14) },
+        now,
+      }),
+    );
+    const slot = pickNextOpenSlot(resolved.slots);
+    return slot ? { value: slot.perInjectionValue, unit: slot.perInjectionUnit } : null;
+  }
+
   return vials.map((v) => {
     const prep = v.preparations[0] ?? null;
     const proto = protoByPeptide.get(v.peptideId) ?? null;
@@ -314,7 +336,10 @@ export async function getInventory(userId: string, now = new Date()): Promise<Vi
       daysLeft,
       recon: prep
         ? null
-        : { targetDose: dose?.value, targetUnit: dose?.unit, syringe: toSyringeDTO(proto?.defaultSyringeId) },
+        : (() => {
+            const next = proto ? nextOpenDose(proto) ?? dose : null;
+            return { targetDose: next?.value, targetUnit: next?.unit, syringe: toSyringeDTO(proto?.defaultSyringeId) };
+          })(),
     };
   });
 }
