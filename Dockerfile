@@ -6,6 +6,7 @@ RUN npm ci || npm install
 
 FROM node:22-alpine AS builder
 WORKDIR /app
+ENV CHECKPOINT_DISABLE=1 NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npx prisma generate && npm run build
@@ -20,6 +21,8 @@ ENV NODE_ENV=production
 # even though Alpine ships no tzdata package. (compose also sets TZ — this is the
 # standalone-run safety net.) Override with your timezone via the compose `TZ` env.
 ENV TZ=UTC
+# No phone-home: Prisma CLI check-ins (checkpoint.prisma.io) and Next.js telemetry.
+ENV CHECKPOINT_DISABLE=1 NEXT_TELEMETRY_DISABLED=1
 RUN addgroup -g 1001 nodejs && adduser -u 1001 -G nodejs -S nextjs
 # Next.js standalone output
 COPY --from=builder /app/public ./public
