@@ -16,6 +16,8 @@ import { StackCard } from "@/components/StackCard";
 import { getStacks } from "@/lib/stacks/server";
 import { SyringeManager } from "@/components/SyringeManager";
 import { ReorderDefaultsForm } from "@/components/ReorderDefaultsForm";
+import { EnabledSitesForm } from "@/components/EnabledSitesForm";
+import { getEnabledSites } from "@/lib/sites-config";
 import { WellnessSettingsForm } from "@/components/WellnessSettingsForm";
 import { PushNotificationsCard } from "@/components/PushNotificationsCard";
 import { ReminderTimesForm } from "@/components/ReminderTimesForm";
@@ -209,6 +211,8 @@ export default async function SettingsPage() {
             the two columns top-align. Mobile (block flow) is untouched. */}
         <div className="min-[1440px]:-mt-8">
           <ReorderDefaultsForm leadTimeDays={user.reorderLeadTimeDays ?? 14} bufferDays={user.reorderBufferDays ?? 3} />
+
+          <EnabledSitesForm enabled={getEnabledSites()} />
 
           <WellnessSettingsForm
             hydrationTargetMl={user.hydrationTargetMl ?? null}

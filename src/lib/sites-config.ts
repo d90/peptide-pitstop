@@ -1,6 +1,12 @@
 import { parseEnabledSites } from "./sites";
+import { readUiSettings } from "./ui-settings";
 
-/** Injection sites offered in the picker (INJECTION_SITES=code,code,…; default all). Read per call at runtime. */
+/**
+ * Injection sites offered in the picker. Precedence: the Settings-page choice
+ * (ui-settings.json) → INJECTION_SITES env (code,code,…) → every site.
+ * Read per call at runtime.
+ */
 export function getEnabledSites(): string[] {
-  return parseEnabledSites(process.env.INJECTION_SITES);
+  const saved = readUiSettings().enabledSites;
+  return parseEnabledSites(saved ? saved.join(",") : process.env.INJECTION_SITES);
 }
