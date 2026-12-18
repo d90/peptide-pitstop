@@ -52,8 +52,8 @@ RUN apk add --no-cache openssl tzdata sqlite
 RUN chown -R nextjs:nodejs node_modules/.prisma node_modules/@prisma node_modules/prisma
 
 # --- bundled binaries: cloudflared (tunnel) + litestream (backup), both static ---
-COPY --from=cloudflare/cloudflared:latest /usr/local/bin/cloudflared /usr/local/bin/cloudflared
-COPY --from=litestream/litestream:latest /usr/local/bin/litestream /usr/local/bin/litestream
+COPY --from=cloudflare/cloudflared:2026.12.2 /usr/local/bin/cloudflared /usr/local/bin/cloudflared
+COPY --from=litestream/litestream:0.5.21 /usr/local/bin/litestream /usr/local/bin/litestream
 
 # --- bundled python: garmin wellness sidecar (garminconnect/curl_cffi on musl) ---
 RUN apk add --no-cache python3 py3-pip
