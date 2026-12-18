@@ -225,7 +225,7 @@ export function WellnessTile({
   const deltaTone = delta == null || delta === 0 ? "text-muted" : "text-ink";
 
   return (
-    <Link href="/journal" className="flex h-full flex-col gap-2 rounded-card bg-surface p-4 ring-1 ring-line/10 shadow-sm">
+    <Link href={trend.latestWeight != null ? "/journal/chart/body" : "/journal"} className="flex h-full flex-col gap-2 rounded-card bg-surface p-4 ring-1 ring-line/10 shadow-sm">
       <div className="flex items-baseline justify-between">
         <p className="text-xs font-medium text-muted">Wellness</p>
         {deltaStr && (

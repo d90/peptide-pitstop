@@ -19,6 +19,8 @@ import { ChartDetail } from "@/components/wellness/ChartDetail";
 import { BackButton } from "@/components/BackButton";
 import { EightSleepNightTempChart } from "@/components/wellness/EightSleepNightTempChart";
 import { pickNight } from "@/lib/eight-sleep-night-temps";
+import { prisma } from "@/lib/db";
+import { journalWeightPoints, mergeWeightSeries } from "@/lib/weight-series";
 
 export const dynamic = "force-dynamic";
 
@@ -39,13 +41,26 @@ export default async function ChartDetailPage({
   const viewer = await viewerToday();
   const to = viewer.date;
   const from = startOfDay(viewer.date);
-  from.setDate(from.getDate() - 90);
+  // The body chart also offers a 1-year pill and "All", so it reads further back.
+  from.setDate(from.getDate() - (chart === "body" ? 730 : 90));
 
   const isSleep = chart === "sleep";
-  const [series, eightSleep] = await Promise.all([
+  const [wearableSeries, eightSleep, manualWeights] = await Promise.all([
     getWearableWindow(user.id, from, to),
     isSleep ? getEightSleepWindow(user.id, from, to) : Promise.resolve(undefined),
+    // Hand-logged weigh-ins (JournalEntry) feed the body chart alongside wearable weight.
+    chart === "body"
+      ? prisma.journalEntry.findMany({
+          where: { userId: user.id, weight: { not: null }, date: { gte: from } },
+          select: { date: true, weight: true, weightUnit: true },
+          orderBy: { date: "asc" },
+        })
+      : Promise.resolve([]),
   ]);
+  const series =
+    chart === "body"
+      ? { ...wearableSeries, weight: mergeWeightSeries(wearableSeries.weight, journalWeightPoints(manualWeights)) }
+      : wearableSeries;
   const cfg = CHART_CONFIG[chart];
   const data = buildChartSeries(chart, series, eightSleep);
   // Sleep reads Garmin and Eight Sleep together; every other chart is Garmin as before.
@@ -66,9 +81,9 @@ export default async function ChartDetailPage({
       <BackButton fallback="/journal" />
       <div className="mb-4">
         <h1 className="text-2xl font-semibold tracking-tight">{cfg.title}</h1>
-        <p className="text-sm text-muted">{sources} · choose a range or focus a metric</p>
+        <p className="text-sm text-muted">{chart === "body" ? "Garmin + logged weigh-ins" : sources} · choose a range or focus a metric</p>
       </div>
-      <ChartDetail chart={chart} series={series} options={options} data={data} eightSleep={eightSleep} />
+      <ChartDetail chart={chart} series={series} options={options} data={data} eightSleep={eightSleep} todayKey={viewer.key} />
       {pick && (
         <div className="mt-4">
           <EightSleepNightTempChart

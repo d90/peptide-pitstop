@@ -24,9 +24,12 @@ import { pairSleepNights } from "@/lib/sleep-pairs";
 import { SleepMainCard } from "./SleepCards";
 import { RecoveryChart } from "./RecoveryChart";
 import { BodyCompositionChart } from "./BodyCompositionChart";
+import { filterByDays, localDayKey } from "@/lib/weight-series";
 import { ActivityChart } from "./ActivityChart";
 
 const RANGES: Range[] = [7, 30, 90, "all"];
+/** Weigh-ins are sparse, so the body chart windows by calendar days and adds a 1-year pill. */
+const BODY_RANGES: Range[] = [7, 30, 90, 365, "all"];
 
 function Pill({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
@@ -71,11 +74,13 @@ function Overview({
   series,
   eightSleep,
   range,
+  todayKey,
 }: {
   chart: ChartId;
   series: WearableSeries;
   eightSleep: EightSleepSeries;
   range: Range;
+  todayKey: string;
 }) {
   switch (chart) {
     case "sleep":
@@ -83,7 +88,7 @@ function Overview({
     case "recovery":
       return <RecoveryChart recovery={filterByRange(series.recovery, range)} />;
     case "body":
-      return <BodyCompositionChart weight={filterByRange(series.weight, range)} />;
+      return <BodyCompositionChart weight={filterByDays(series.weight, range, todayKey)} />;
     case "activity":
       return <ActivityChart activity={filterByRange(series.activity, range)} />;
   }
@@ -135,6 +140,7 @@ export function ChartDetail({
   options,
   data,
   eightSleep = NO_EIGHT,
+  todayKey = localDayKey(new Date()),
 }: {
   chart: ChartId;
   series: WearableSeries;
@@ -142,6 +148,8 @@ export function ChartDetail({
   data: Record<string, AggPoint[]>;
   /** Sleep chart only: Eight Sleep nights for the side-by-side view. */
   eightSleep?: EightSleepSeries;
+  /** Viewer's current day ("YYYY-MM-DD"); the body chart windows by calendar days from it. */
+  todayKey?: string;
 }) {
   const [range, setRange] = useState<Range>(30);
   const [view, setView] = useState<"overview" | string>("overview");
@@ -150,7 +158,7 @@ export function ChartDetail({
   const focus = view !== "overview";
   const focusPoints = focus
     ? (() => {
-        const windowed = filterByRange(data[view] ?? [], range);
+        const windowed = chart === "body" ? filterByDays(data[view] ?? [], range, todayKey) : filterByRange(data[view] ?? [], range);
         return smooth ? rollingAverage(windowed, 7) : windowed;
       })()
     : [];
@@ -170,9 +178,9 @@ export function ChartDetail({
         </div>
         {/* Time range, plus smoothing when focused on a single line. */}
         <div className="flex flex-wrap items-center gap-1.5">
-          {RANGES.map((r) => (
+          {(chart === "body" ? BODY_RANGES : RANGES).map((r) => (
             <Pill key={String(r)} active={range === r} onClick={() => setRange(r)}>
-              {r === "all" ? "All" : `${r}d`}
+              {r === "all" ? "All" : r === 365 ? "1y" : `${r}d`}
             </Pill>
           ))}
           {focus && (
@@ -190,7 +198,7 @@ export function ChartDetail({
           <FocusLine points={focusPoints} />
         </div>
       ) : (
-        <Overview chart={chart} series={series} eightSleep={eightSleep} range={range} />
+        <Overview chart={chart} series={series} eightSleep={eightSleep} range={range} todayKey={todayKey} />
       )}
     </div>
   );

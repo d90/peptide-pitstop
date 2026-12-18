@@ -4,7 +4,7 @@ export interface AggPoint {
   date: string;
   value: number | null;
 }
-export type Range = 7 | 30 | 90 | "all";
+export type Range = 7 | 30 | 90 | 365 | "all";
 
 /** Keep the most recent `range` points (series is chronological ascending). */
 export function filterByRange<T extends { date: string }>(points: readonly T[], range: Range): T[] {
