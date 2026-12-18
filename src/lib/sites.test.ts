@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { SITE_OPTIONS, SITE_CODES, suggestNextSite, zoneView, recencyRank } from "./sites";
+import { SITE_OPTIONS, SITE_CODES, suggestNextSite, zoneView, recencyRank, siteLabel, wholeDaysSince, lastSiteLine } from "./sites";
 
 describe("SITE_OPTIONS", () => {
   it("has exactly 12 entries", () => {
@@ -117,5 +117,34 @@ describe("recencyRank", () => {
     const m = recencyRank(["old_text", "abdomen_L"]);
     expect(m.get("old_text")).toBe(0);
     expect(m.get("abdomen_L")).toBe(1);
+  });
+});
+
+describe("siteLabel", () => {
+  it("maps known codes to labels", () => {
+    expect(siteLabel("abdomen_L")).toBe("Abdomen — Left");
+    expect(siteLabel("love_handle_R")).toBe("Love Handle — Right");
+  });
+  it("renders legacy free text as-is", () => {
+    expect(siteLabel("left belly")).toBe("left belly");
+  });
+  it("renders nothing for null/undefined/blank", () => {
+    expect(siteLabel(null)).toBeNull();
+    expect(siteLabel(undefined)).toBeNull();
+    expect(siteLabel("  ")).toBeNull();
+  });
+});
+
+describe("wholeDaysSince / lastSiteLine", () => {
+  const now = new Date("2026-06-10T12:00:00Z");
+  it("floors elapsed days and never goes negative", () => {
+    expect(wholeDaysSince(new Date("2026-06-07T13:00:00Z"), now)).toBe(2);
+    expect(wholeDaysSince(new Date("2026-06-10T01:00:00Z"), now)).toBe(0);
+    expect(wholeDaysSince(new Date("2026-06-11T00:00:00Z"), now)).toBe(0);
+  });
+  it("formats one line", () => {
+    expect(lastSiteLine("thigh_R", 3)).toBe("Thigh — Right · 3d ago");
+    expect(lastSiteLine("thigh_R", 0)).toBe("Thigh — Right · today");
+    expect(lastSiteLine(null, 3)).toBeNull();
   });
 });

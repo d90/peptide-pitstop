@@ -24,6 +24,8 @@ export interface LoggedDose {
   /** Actual local clock time the dose was logged, "HH:MM" — shown for taken entries
    *  instead of the scheduled slot time (a shifted dose was taken at its own time). */
   time?: string | null;
+  /** Raw DoseLog.injectionSite (a SITE_OPTIONS code or legacy free text). */
+  injectionSite?: string | null;
 }
 export interface TimelineEntry {
   date: string;
@@ -37,6 +39,8 @@ export interface TimelineEntry {
   doseLabel: string;
   status: DoseStatus;
   doseLogId?: string;
+  /** Raw injection site of the matched log (label via siteLabel). */
+  injectionSite?: string | null;
   /** Titration phase index for this slot (null/undefined = non-titration). Phase 2. */
   phaseIndex?: number | null;
 }

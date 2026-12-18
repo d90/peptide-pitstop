@@ -128,6 +128,7 @@ async function buildLogs(userId: string, rangeStart: Date, rangeEnd: Date): Prom
       // back to the runtime-TZ instant day.
       dateKey: l.localDay ?? KEY(t),
       doseLogId: l.id,
+      injectionSite: l.injectionSite,
       // Wall clock where the dose was taken: stored tz when stamped, else the
       // runtime TZ (container TZ = the historical write TZ). Both branches are
       // 24h "HH:MM" so stamped and legacy rows match byte-for-byte at home;

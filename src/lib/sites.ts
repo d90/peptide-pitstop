@@ -93,3 +93,24 @@ export function recencyRank(recentSites: string[]): Map<string, number> {
   }
   return seen;
 }
+
+/**
+ * Display label for a stored injectionSite. Known codes map to SITE_OPTIONS
+ * labels; legacy free text renders as-is; null/blank renders nothing (null).
+ */
+export function siteLabel(site: string | null | undefined): string | null {
+  if (site == null || site.trim() === "") return null;
+  return SITE_OPTIONS.find((o) => o.code === site)?.label ?? site;
+}
+
+/** Whole elapsed days between `then` and `now` (never negative). */
+export function wholeDaysSince(then: Date, now: Date): number {
+  return Math.max(0, Math.floor((now.getTime() - then.getTime()) / 86_400_000));
+}
+
+/** One-line "last site" text, e.g. "Abdomen — Left · 3d ago"; null if no site. */
+export function lastSiteLine(site: string | null | undefined, days: number): string | null {
+  const label = siteLabel(site);
+  if (label == null) return null;
+  return `${label} · ${days === 0 ? "today" : `${days}d ago`}`;
+}

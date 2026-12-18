@@ -140,6 +140,7 @@ export function buildTimelineEntries(args: {
         stackId: occ.stackId, stackName: occ.stackName,
         doseLabel: s.doseLabel, status, phaseIndex: s.phaseIndex,
         doseLogId: s.doseLogId,
+        injectionSite: s.doseLogId ? logById.get(s.doseLogId)?.injectionSite ?? null : null,
       });
     }
   }
@@ -149,7 +150,7 @@ export function buildTimelineEntries(args: {
     entries.push({
       date: log.dateKey, time: log.time, protocolId: log.protocolId, peptideId: log.peptideId,
       peptideName: log.peptideName, stackId: log.stackId, stackName: log.stackName, doseLabel: log.doseLabel,
-      status: "taken_offschedule", doseLogId: log.doseLogId,
+      status: "taken_offschedule", doseLogId: log.doseLogId, injectionSite: log.injectionSite ?? null,
     });
   }
 

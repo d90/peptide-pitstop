@@ -13,6 +13,7 @@ import type { ManualDay } from "@/lib/wellness-log";
 import { WellnessDayPanel } from "@/components/wellness/WellnessDayPanel";
 import { EightSleepBlock } from "@/components/wellness/WellnessLog";
 import { DeleteLogButton } from "@/components/DeleteLogButton";
+import { siteLabel } from "@/lib/sites";
 
 function WellnessStat({ label, value }: { label: string; value: string }) {
   return (
@@ -115,6 +116,7 @@ export function DayDetail({ date, entries, metric, eightSleep, wellness, editabl
                     {e.time && <span className="ml-1.5 text-muted tabular-nums">{e.time}</span>}
                     {" "}<span className="text-muted">{e.doseLabel}</span>
                     {e.phaseIndex != null && <span className="text-muted"> · phase {e.phaseIndex + 1}</span>}
+                    {siteLabel(e.injectionSite) && <span className="text-muted"> · {siteLabel(e.injectionSite)}</span>}
                   </span>
                   <span className="flex items-center gap-2">
                     {e.doseLogId && <Link href={`/log/${e.doseLogId}/edit`} className="text-xs font-medium text-accentStrong">Edit</Link>}

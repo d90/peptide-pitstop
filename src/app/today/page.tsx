@@ -9,6 +9,7 @@ import { viewerToday } from "@/lib/viewer-tz";
 import { getTodayDoses, getLoggedToday } from "@/lib/today";
 import { getStacks } from "@/lib/stacks/server";
 import { coerceDeviceType } from "@/lib/device-type";
+import { lastSiteLine, wholeDaysSince } from "@/lib/sites";
 import { BackButton } from "@/components/BackButton";
 import { TodaysDosesCard } from "@/components/dashboard/TodaysDosesCard";
 import { StackCard } from "@/components/StackCard";
@@ -74,6 +75,7 @@ export default async function TodayPage({
 
   // Recent injection sites per peptide → BodyMap recency colouring in LogDoseForm.
   const recentSitesByPeptide = new Map<string, string[]>();
+  const lastSiteByPeptide = new Map<string, string | null>();
   await Promise.all(
     due.map(async (d) => {
       const logs = await prisma.doseLog.findMany({
@@ -84,9 +86,12 @@ export default async function TodayPage({
         },
         orderBy: { takenAt: "desc" },
         take: 10,
-        select: { injectionSite: true },
+        select: { injectionSite: true, takenAt: true },
       });
       recentSitesByPeptide.set(d.peptideId, logs.map((l) => l.injectionSite!));
+      if (logs[0]) {
+        lastSiteByPeptide.set(d.peptideId, lastSiteLine(logs[0].injectionSite, wholeDaysSince(logs[0].takenAt, new Date())));
+      }
     }),
   );
 
@@ -129,6 +134,7 @@ export default async function TodayPage({
             logged={logged}
             syringes={syringes}
             recentSitesByPeptide={recentSitesByPeptide}
+            lastSiteByPeptide={lastSiteByPeptide}
             viewDate={viewDate}
             viewKey={viewKey}
             isToday={isToday}
@@ -140,6 +146,7 @@ export default async function TodayPage({
           logged={logged}
           syringes={syringes}
           recentSitesByPeptide={recentSitesByPeptide}
+          lastSiteByPeptide={lastSiteByPeptide}
           viewDate={viewDate}
           viewKey={viewKey}
           isToday={isToday}

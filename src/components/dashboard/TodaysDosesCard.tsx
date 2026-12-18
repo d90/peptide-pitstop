@@ -25,6 +25,7 @@ import { formatLoggedDoseDisplay } from "@/lib/dosing/oral";
 import type { DueDose, LoggedDose } from "@/lib/today";
 import type { DeviceType } from "@/lib/device-type";
 import { ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
+import { siteLabel } from "@/lib/sites";
 
 interface Syringe {
   id: string;
@@ -42,6 +43,8 @@ interface Props {
   logged: LoggedDose[];
   syringes: Syringe[];
   recentSitesByPeptide: Map<string, string[]>;
+  /** peptideId → "Abdomen — Left · 3d ago" (one-line last-site hint). */
+  lastSiteByPeptide?: Map<string, string | null>;
   viewDate: Date;
   viewKey: string;
   isToday: boolean;
@@ -56,6 +59,7 @@ export function TodaysDosesCard({
   logged,
   syringes,
   recentSitesByPeptide,
+  lastSiteByPeptide,
   viewDate,
   viewKey,
   isToday,
@@ -151,6 +155,9 @@ export function TodaysDosesCard({
                           ? ` · ${d.phaseProgress.deliveredInPhase}/${d.phaseProgress.targetInPhase} doses`
                           : " · maintenance"}
                       </p>
+                    )}
+                    {!d.alreadyLoggedToday && d.route !== "oral" && d.route !== "nasal" && lastSiteByPeptide?.get(d.peptideId) && (
+                      <p className="text-xs text-muted">Last site: {lastSiteByPeptide.get(d.peptideId)}</p>
                     )}
                     {(() => {
                       // Prospective per-component split for vendor blends — the
@@ -264,7 +271,7 @@ export function TodaysDosesCard({
                   ) : l.route === "nasal" ? (
                     <p className="text-xs text-muted">Nasal</p>
                   ) : (
-                    l.injectionSite && <p className="text-xs text-muted">{l.injectionSite}</p>
+                    siteLabel(l.injectionSite) && <p className="text-xs text-muted">{siteLabel(l.injectionSite)}</p>
                   )}
                   <div className="mt-1 flex items-center gap-3">
                     <Link href={`/log/${l.id}/edit`} className="text-xs font-medium text-accentStrong">Edit</Link>
