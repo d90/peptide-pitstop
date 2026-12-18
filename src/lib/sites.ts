@@ -108,6 +108,25 @@ export function wholeDaysSince(then: Date, now: Date): number {
   return Math.max(0, Math.floor((now.getTime() - then.getTime()) / 86_400_000));
 }
 
+/**
+ * Whole days since each site's most recent use. `logs` may be in any order;
+ * rows without a site are skipped.
+ */
+export function recencyDaysBySite(
+  logs: { injectionSite: string | null; takenAt: Date }[],
+  now: Date,
+): Record<string, number> {
+  const latest = new Map<string, Date>();
+  for (const l of logs) {
+    if (!l.injectionSite) continue;
+    const prev = latest.get(l.injectionSite);
+    if (!prev || l.takenAt > prev) latest.set(l.injectionSite, l.takenAt);
+  }
+  const out: Record<string, number> = {};
+  for (const [code, at] of latest) out[code] = wholeDaysSince(at, now);
+  return out;
+}
+
 /** One-line "last site" text, e.g. "Abdomen — Left · 3d ago"; null if no site. */
 export function lastSiteLine(site: string | null | undefined, days: number): string | null {
   const label = siteLabel(site);

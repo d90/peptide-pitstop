@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { SITE_OPTIONS, SITE_CODES, suggestNextSite, zoneView, recencyRank, siteLabel, wholeDaysSince, lastSiteLine } from "./sites";
+import { SITE_OPTIONS, SITE_CODES, suggestNextSite, zoneView, recencyRank, siteLabel, wholeDaysSince, lastSiteLine, recencyDaysBySite } from "./sites";
 
 describe("SITE_OPTIONS", () => {
   it("has exactly 12 entries", () => {
@@ -146,5 +146,24 @@ describe("wholeDaysSince / lastSiteLine", () => {
     expect(lastSiteLine("thigh_R", 3)).toBe("Thigh — Right · 3d ago");
     expect(lastSiteLine("thigh_R", 0)).toBe("Thigh — Right · today");
     expect(lastSiteLine(null, 3)).toBeNull();
+  });
+});
+
+describe("recencyDaysBySite", () => {
+  const now = new Date("2026-06-10T12:00:00Z");
+  it("uses the most recent use per site, any input order, skipping null sites", () => {
+    const r = recencyDaysBySite(
+      [
+        { injectionSite: "abdomen_L", takenAt: new Date("2026-06-01T12:00:00Z") },
+        { injectionSite: "abdomen_L", takenAt: new Date("2026-06-08T12:00:00Z") },
+        { injectionSite: null, takenAt: new Date("2026-06-09T12:00:00Z") },
+        { injectionSite: "thigh_R", takenAt: new Date("2026-06-10T08:00:00Z") },
+      ],
+      now,
+    );
+    expect(r).toEqual({ abdomen_L: 2, thigh_R: 0 });
+  });
+  it("returns {} for no logs", () => {
+    expect(recencyDaysBySite([], now)).toEqual({});
   });
 });

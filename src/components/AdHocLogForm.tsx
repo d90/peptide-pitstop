@@ -72,6 +72,7 @@ export function AdHocLogForm({
   syringes,
   suggestedSiteByPeptide,
   recentSitesByPeptide,
+  recencyDaysByPeptide = {},
   protocolOptions = [],
   blendComponentsByPeptide = {},
   defaultSyringeId,
@@ -82,6 +83,8 @@ export function AdHocLogForm({
   suggestedSiteByPeptide: Record<string, string>;
   /** Map from peptideId → raw recent-site codes, most-recent-first. */
   recentSitesByPeptide: Record<string, string[]>;
+  /** peptideId → site code → whole days since last use (BodyMap "Nd" labels). */
+  recencyDaysByPeptide?: Record<string, Record<string, number>>;
   /** Vendor-blend composition per peptideId — enables the live per-component preview. */
   blendComponentsByPeptide?: Record<string, BlendComponent[]>;
   /** The user's preferred device — preselected when set (protocol pins still win on Today). */
@@ -550,6 +553,7 @@ export function AdHocLogForm({
             value={site || null}
             onChange={setSite}
             recentSites={recentSitesForPeptide}
+            recencyDaysByCode={recencyDaysByPeptide[currentPeptideId]}
           />
         </div>
       )}

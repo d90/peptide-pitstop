@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth/owner";
-import { suggestNextSite } from "@/lib/sites";
+import { suggestNextSite, recencyDaysBySite } from "@/lib/sites";
 import { AdHocLogForm } from "@/components/AdHocLogForm";
 import { OralLogForm } from "@/components/OralLogForm";
 import { BackButton } from "@/components/BackButton";
@@ -93,6 +93,7 @@ export default async function LogPage() {
   // LRU site suggestion per peptide for the ad-hoc log form.
   const suggestedSiteByPeptide: Record<string, string> = {};
   const recentSitesByPeptide: Record<string, string[]> = {};
+  const recencyDaysByPeptide: Record<string, Record<string, number>> = {};
   await Promise.all(
     options.map(async (o) => {
       const logs = await prisma.doseLog.findMany({
@@ -103,11 +104,12 @@ export default async function LogPage() {
         },
         orderBy: { takenAt: "desc" },
         take: 10,
-        select: { injectionSite: true },
+        select: { injectionSite: true, takenAt: true },
       });
       const raw = logs.map((l) => l.injectionSite!);
       suggestedSiteByPeptide[o.peptideId] = suggestNextSite(raw);
       recentSitesByPeptide[o.peptideId] = raw;
+      recencyDaysByPeptide[o.peptideId] = recencyDaysBySite(logs, new Date());
     })
   );
 
@@ -225,7 +227,7 @@ export default async function LogPage() {
           `sm` breakpoint, where the form's sticky mobile CTA is already static,
           so two-up never affects the sticky CTA. */}
       <div className={oralOptions.length > 0 ? "min-[1440px]:grid min-[1440px]:grid-cols-2 min-[1440px]:items-start min-[1440px]:gap-8" : undefined}>
-        <AdHocLogForm options={options} syringes={syringes} suggestedSiteByPeptide={suggestedSiteByPeptide} recentSitesByPeptide={recentSitesByPeptide} protocolOptions={protocolOptions} design={design} blendComponentsByPeptide={blendComponentsByPeptide} defaultSyringeId={defaultSyringeId} />
+        <AdHocLogForm options={options} syringes={syringes} suggestedSiteByPeptide={suggestedSiteByPeptide} recentSitesByPeptide={recentSitesByPeptide} recencyDaysByPeptide={recencyDaysByPeptide} protocolOptions={protocolOptions} design={design} blendComponentsByPeptide={blendComponentsByPeptide} defaultSyringeId={defaultSyringeId} />
 
       {oralOptions.length > 0 && (
         <section className="mt-8 min-[1440px]:mt-0">

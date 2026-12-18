@@ -73,6 +73,7 @@ interface Props {
   minIntervalHours?: number | null;
   /** Raw recent-site codes, most-recent-first, for the BodyMap component. */
   recentSites: string[];
+  recencyDaysByCode?: Record<string, number>;
   /** "injection" | "nasal" (never "oral" — the oral branch renders OralLogForm instead). Drives the device list filter (pumps only for nasal). */
   route?: string;
 }
@@ -81,7 +82,7 @@ function toLocalInput(d: Date): string {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 }
 
-export function LogDoseForm({ protocolId, peptideName, preparation, syringes, defaultSyringeId, defaultTakenAtISO, useLiveTakenAt = false, initialDoseValue, initialDoseUnit, hoursSinceLast, halfLifeHours, minIntervalHours, recentSites, blendComponents = null, route = "injection" }: Props) {
+export function LogDoseForm({ protocolId, peptideName, preparation, syringes, defaultSyringeId, defaultTakenAtISO, useLiveTakenAt = false, initialDoseValue, initialDoseUnit, hoursSinceLast, halfLifeHours, minIntervalHours, recentSites, recencyDaysByCode, blendComponents = null, route = "injection" }: Props) {
   const nasal = route === "nasal";
   // A nasal peptide's device must be a pump; every other route must never be
   // offered one (today.ts already resolves the DEFAULT this way — this filter
@@ -375,6 +376,7 @@ export function LogDoseForm({ protocolId, peptideName, preparation, syringes, de
             value={site || null}
             onChange={setSite}
             recentSites={recentSites}
+            recencyDaysByCode={recencyDaysByCode}
           />
         </div>
       )}

@@ -45,6 +45,7 @@ interface Props {
   recentSitesByPeptide: Map<string, string[]>;
   /** peptideId → "Abdomen — Left · 3d ago" (one-line last-site hint). */
   lastSiteByPeptide?: Map<string, string | null>;
+  recencyDaysByPeptide?: Map<string, Record<string, number>>;
   viewDate: Date;
   viewKey: string;
   isToday: boolean;
@@ -60,6 +61,7 @@ export function TodaysDosesCard({
   syringes,
   recentSitesByPeptide,
   lastSiteByPeptide,
+  recencyDaysByPeptide,
   viewDate,
   viewKey,
   isToday,
@@ -224,6 +226,7 @@ export function TodaysDosesCard({
                       halfLifeHours={d.halfLifeHours}
                       minIntervalHours={d.minIntervalHours}
                       recentSites={recentSitesByPeptide.get(d.peptideId) ?? []}
+                      recencyDaysByCode={recencyDaysByPeptide?.get(d.peptideId)}
                       route={d.route}
                     />
                   ) : d.vialForPrep ? (
