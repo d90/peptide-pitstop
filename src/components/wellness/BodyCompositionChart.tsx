@@ -8,6 +8,7 @@
  * (src/lib/wearable-series.ts) only carries weightKg. Surfacing bodyFat would
  * need an additive field on that series + its test (see handoff notes).
  */
+import { useState } from "react";
 import type { WeightPoint } from "@/lib/wearable-series";
 import { extent, formatDayKeyShort, buildLinePath, type XY } from "@/lib/wearable-chart";
 import { ChartCard, ChartEmpty, Legend, SourceDots, sourceLegendItems } from "./chart-ui";
@@ -21,8 +22,20 @@ const PAD = { top: 14, right: 14, bottom: 28, left: 34 };
 /** Scales report grams; show weight to 0.1 kg everywhere on this card. */
 const kg = (v: number) => v.toFixed(1);
 
+/** Index of the point whose x is nearest `x` (viewBox units), points evenly spaced from `left`. */
+export function nearestPointIndex(x: number, count: number, left: number, step: number): number {
+  if (count <= 1 || step <= 0) return 0;
+  return Math.min(count - 1, Math.max(0, Math.round((x - left) / step)));
+}
+
+/** "18 Dec 2026" from "2026-12-18". */
+function fullDayLabel(key: string): string {
+  return `${formatDayKeyShort(key)} ${key.slice(0, 4)}`;
+}
+
 export function BodyCompositionChart({ weight: weightKg, detailHref }: { weight: WeightPoint[]; detailHref?: string }) {
   const wu = useWeightUnit();
+  const [hover, setHover] = useState<number | null>(null);
   // Display-only conversion; the series stays kg upstream.
   const weight = weightKg.map((w) => ({ ...w, weightKg: kgToUnit(w.weightKg, wu) }));
   if (weight.length === 0) {
@@ -76,7 +89,18 @@ export function BodyCompositionChart({ weight: weightKg, detailHref }: { weight:
       href={detailHref}
       sub={`${kg(latest)} ${wu}${deltaStr ? ` · ${deltaStr}` : ""}`}
     >
-      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} aria-label="Weight trend" className="w-full" style={{ height: "auto" }}>
+      <svg
+        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+        aria-label="Weight trend"
+        className="w-full touch-pan-y"
+        style={{ height: "auto" }}
+        onPointerMove={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          if (r.width === 0) return;
+          setHover(nearestPointIndex(((e.clientX - r.left) / r.width) * WIDTH, weight.length, PAD.left, stepX));
+        }}
+        onPointerLeave={() => setHover(null)}
+      >
         <defs>
           <linearGradient id="weight-area-grad" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="rgb(var(--accent))" stopOpacity="0.22" />
@@ -96,6 +120,21 @@ export function BodyCompositionChart({ weight: weightKg, detailHref }: { weight:
         <SourceDots sources={weight.map((w) => w.source)} xAt={(i) => PAD.left + i * stepX} y={bottomY + 9} />
         <text x={PAD.left} y={HEIGHT - 6} fontSize="9" fill="rgb(var(--muted))">{formatDayKeyShort(weight[0].date)}</text>
         <text x={WIDTH - PAD.right} y={HEIGHT - 6} fontSize="9" fill="rgb(var(--muted))" textAnchor="end">{formatDayKeyShort(weight[weight.length - 1].date)}</text>
+        {hover != null && weight[hover] && (() => {
+          const hp = pts[hover];
+          const label = `${fullDayLabel(weight[hover].date)} · ${kg(weight[hover].weightKg)} ${wu}`;
+          const boxW = label.length * 5.6 + 12;
+          const boxX = Math.min(Math.max(hp.x - boxW / 2, PAD.left), WIDTH - PAD.right - boxW);
+          const boxY = hp.y > PAD.top + 34 ? hp.y - 30 : hp.y + 10;
+          return (
+            <g pointerEvents="none" data-testid="weight-hover">
+              <line x1={hp.x} y1={PAD.top} x2={hp.x} y2={bottomY} stroke="rgb(var(--muted))" strokeWidth="0.75" strokeOpacity="0.5" strokeDasharray="3 3" />
+              <circle cx={hp.x} cy={hp.y} r="3.5" fill="rgb(var(--accent))" stroke="rgb(var(--bg))" strokeWidth="1.5" />
+              <rect x={boxX} y={boxY} width={boxW} height="20" rx="4" fill="rgb(var(--surface))" stroke="rgb(var(--line))" strokeOpacity="0.3" />
+              <text x={boxX + boxW / 2} y={boxY + 13.5} fontSize="10" fill="rgb(var(--ink))" textAnchor="middle" className="tabular-nums">{label}</text>
+            </g>
+          );
+        })()}
       </svg>
       {sourceLegendItems(weight.map((w) => w.source)).length > 0 && (
         <Legend items={sourceLegendItems(weight.map((w) => w.source))} />

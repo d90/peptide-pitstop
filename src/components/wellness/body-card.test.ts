@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { BodyCompositionChart } from "./BodyCompositionChart";
+import { BodyCompositionChart, nearestPointIndex } from "./BodyCompositionChart";
 
 const render = (weight: { date: string; weightKg: number }[], detailHref?: string) =>
   renderToStaticMarkup(createElement(BodyCompositionChart, { weight, detailHref })).replace(/<!-- -->/g, "");
@@ -30,5 +30,18 @@ describe("BodyCompositionChart", () => {
     expect(h).toContain(">81.1</text>");
     expect(h).toContain(">80.5</text>");
     expect(h).not.toMatch(/80\.456|81\.125/);
+  });
+});
+
+describe("nearestPointIndex", () => {
+  it("snaps to the nearest evenly-spaced point and clamps at both ends", () => {
+    // 5 points from x=34, 100 apart
+    expect(nearestPointIndex(34, 5, 34, 100)).toBe(0);
+    expect(nearestPointIndex(130, 5, 34, 100)).toBe(1);
+    expect(nearestPointIndex(10, 5, 34, 100)).toBe(0);
+    expect(nearestPointIndex(9999, 5, 34, 100)).toBe(4);
+  });
+  it("single point or zero step is index 0", () => {
+    expect(nearestPointIndex(300, 1, 34, 0)).toBe(0);
   });
 });
